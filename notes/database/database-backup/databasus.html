@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Databasus: catatan penggunaan A–Z</title>
+<meta name="description" content="Catatan memakai Databasus dari instalasi sampai restore, beserta kelebihan dan kekurangan tiap pilihan backup.">
+<meta name="color-scheme" content="light dark">
+<style>
+:root{
+  --ink:#0a1f33; --ink2:#2b435c; --accent:#0a5fcc; --accent-ink:#fff;
+  --pro:#0b6b49; --con:#a53d08; --loss:#e2602a;
+  --card:rgba(255,255,255,.74); --card2:rgba(255,255,255,.62); --line:rgba(10,31,51,.13);
+  --glass:rgba(255,255,255,.34); --glass-hi:rgba(255,255,255,.95); --glass-lo:rgba(255,255,255,.18);
+  --code:#0c2236; --code-ink:#e3f0fb;
+  --w0:#d3e6f6; --w1:#6fb4f2; --w2:#52cbc4; --w3:#ffc596; --w4:#2f79c9;
+  --shadow:0 10px 30px rgba(14,52,92,.16);
+  --r-card:26px; --r-in:16px;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,Roboto,"Segoe UI",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,"Roboto Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root[data-theme=auto]{
+  --ink:#eef6fd; --ink2:#b3c8db; --accent:#7cbcff; --accent-ink:#04182c; --pro:#66dcae; --con:#ffb083; --loss:#ff8a55;
+  --card:rgba(9,27,45,.72); --card2:rgba(20,45,70,.62); --line:rgba(214,234,252,.16);
+  --glass:rgba(22,52,82,.42); --glass-hi:rgba(255,255,255,.6); --glass-lo:rgba(255,255,255,.07);
+  --code:#041220; --w0:#06182a; --w1:#0f4f8e; --w2:#0b6a6e; --w3:#7d4528; --w4:#0c3563; --shadow:0 10px 30px rgba(0,0,0,.4)}}
+:root[data-theme=dark]{
+  --ink:#eef6fd; --ink2:#b3c8db; --accent:#7cbcff; --accent-ink:#04182c; --pro:#66dcae; --con:#ffb083; --loss:#ff8a55;
+  --card:rgba(9,27,45,.72); --card2:rgba(20,45,70,.62); --line:rgba(214,234,252,.16);
+  --glass:rgba(22,52,82,.42); --glass-hi:rgba(255,255,255,.6); --glass-lo:rgba(255,255,255,.07);
+  --code:#041220; --w0:#06182a; --w1:#0f4f8e; --w2:#0b6a6e; --w3:#7d4528; --w4:#0c3563; --shadow:0 10px 30px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:20px}
+body{margin:0;font:400 17px/1.5 var(--sans);color:var(--ink);background:var(--w0);min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wall{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--w0)}
+.wall svg{position:absolute;inset:-6%;width:112%;height:112%}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure{margin:0}
+h1{font-size:clamp(34px,7.4vw,58px);line-height:1.06;letter-spacing:-.028em;font-weight:700;text-wrap:balance}
+h2{font-size:clamp(24px,4vw,32px);line-height:1.15;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
+h3{font-size:19px;line-height:1.3;letter-spacing:-.01em;font-weight:650}
+a{color:var(--accent);text-underline-offset:3px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.sub{color:var(--ink2)}
+.small{font-size:15px;line-height:1.45}
+.page{width:min(1040px,100%);margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 18px calc(130px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:flex-end;margin-bottom:10px}
+.view[hidden]{display:none}
+.lead{max-width:62ch;margin-top:14px;font-size:clamp(17px,2.2vw,20px);line-height:1.45;color:var(--ink2)}
+.block{margin-top:44px}
+.block>h2+p{margin-top:8px;max-width:66ch;color:var(--ink2)}
+.block>.card,.block>.stack,.block>.seg,.block>.chips{margin-top:18px}
+.card{background:var(--card);border-radius:var(--r-card);padding:20px;box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi),inset 0 0 0 .5px var(--glass-lo)}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:760px){.card{padding:28px}.page{padding-left:28px;padding-right:28px}}
+
+@media(min-width:760px){.track .lens{width:60px;margin-left:-30px;border-radius:30px}}
+/* kaca: hanya untuk lapisan kontrol */
+.glass{position:relative;background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);box-shadow:0 8px 28px rgba(9,40,74,.2),inset 0 0 14px var(--glass-lo)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;background:linear-gradient(145deg,var(--glass-hi),var(--glass-lo) 34%,transparent 58%,var(--glass-hi));-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.icon-btn{width:46px;height:46px;border:0;border-radius:50%;display:grid;place-items:center}
+.icon-btn svg,.tab svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.tabs{position:fixed;z-index:20;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100% - 24px));border-radius:34px;padding:5px;display:grid;grid-template-columns:repeat(5,1fr)}
+.tab{position:relative;z-index:1;border:0;background:none;border-radius:29px;padding:7px 2px 6px;display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:600;line-height:1.2;color:var(--ink)}
+.tab[aria-current=page]{color:var(--accent)}
+.tabs.glass,.search.glass{background:color-mix(in srgb,var(--w0) 72%,transparent)}
+.tab-ind{position:absolute;z-index:0;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/5);border-radius:29px;background:var(--card);box-shadow:inset 0 1px 0 var(--glass-hi),0 2px 8px rgba(9,40,74,.14);transition:transform .42s cubic-bezier(.3,1.35,.5,1)}
+@media(min-width:900px){.page{padding-top:26px}.top{margin-bottom:14px}}
+
+.seg{display:flex;gap:4px;padding:4px;border-radius:22px;background:var(--card2);box-shadow:inset 0 0 0 .5px var(--line);overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1 0 auto;border:0;background:none;border-radius:18px;padding:10px 14px;min-height:44px;font-size:15px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 3px 10px rgba(10,60,130,.25)}
+
+@media(max-width:560px){.seg{display:grid;grid-template-columns:1fr 1fr}}
+/* simulator */
+.sim{margin-top:28px;padding-bottom:22px}
+.sim-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 18px;margin-bottom:14px}
+.track{position:relative;height:172px;margin:18px 4px 0;border-radius:20px;background:linear-gradient(var(--card2),var(--card2));box-shadow:inset 0 0 0 1px var(--line);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize}
+.lane{position:absolute;inset:0 0 34px 0;overflow:hidden;border-radius:20px 20px 0 0}
+.grid-l{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.day{position:absolute;bottom:7px;font-size:13px;font-weight:600;color:var(--ink2);transform:translateX(-50%)}
+.mk{position:absolute;bottom:14px;border-radius:7px;transition:opacity .25s}
+.mk.full{width:15px;height:92px;background:var(--accent)}
+.mk.logic{width:11px;height:62px;background:var(--w2);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.mk.inc{width:9px;height:44px;background:var(--accent);opacity:.62}
+.mk.after{opacity:.2}
+.wal{position:absolute;bottom:14px;height:10px;left:0;border-radius:0 6px 6px 0;background:repeating-linear-gradient(90deg,var(--accent) 0 5px,transparent 5px 8px)}
+.loss{position:absolute;top:0;bottom:34px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--loss) 46%,transparent) 0 7px,color-mix(in srgb,var(--loss) 24%,transparent) 7px 14px);border-left:2px solid var(--loss)}
+.lens{position:absolute;top:-13px;height:154px;width:46px;margin-left:-23px;border-radius:23px;border:0;padding:0;cursor:grab;touch-action:none;background:rgba(255,255,255,.1)}
+.lens:active{cursor:grabbing}
+.lens::after{content:"";position:absolute;left:50%;top:16px;bottom:16px;width:2px;margin-left:-1px;border-radius:2px;background:var(--loss)}
+.read{display:grid;gap:14px;margin-top:20px}
+.big{font-size:clamp(30px,7vw,46px);line-height:1.05;letter-spacing:-.03em;font-weight:700;font-variant-numeric:tabular-nums}
+.files{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;padding:0;list-style:none}
+.files li{padding:6px 12px;border-radius:12px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);font-size:15px;font-weight:550}
+@media(min-width:760px){.read{grid-template-columns:1fr 1.25fr;gap:34px}}
+
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.4}
+th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-top:1px solid var(--line)}
+thead th{border-top:0;color:var(--ink2);font-weight:600}
+tbody th{font-weight:650}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.scroll table{min-width:660px}
+.note{border-radius:var(--r-in);padding:14px 16px;background:color-mix(in srgb,var(--loss) 13%,var(--card2));font-size:16px;line-height:1.45}
+.note.info{background:color-mix(in srgb,var(--accent) 11%,var(--card2))}
+.note b{font-weight:680}
+
+.pc{display:grid;gap:20px}
+@media(min-width:680px){.pc{grid-template-columns:1fr 1fr;gap:34px}}
+.pc h4{font-size:16px;font-weight:680;margin-bottom:8px}
+.pro h4{color:var(--pro)}.con h4{color:var(--con)}
+.pc ul{list-style:none;padding:0;display:grid;gap:9px}
+.pc li{position:relative;padding-left:28px;font-size:16px;line-height:1.42}
+.pc li::before{position:absolute;left:0;top:1px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;font-weight:700;color:var(--w0)}
+.pro li::before{content:"+";background:var(--pro)}
+.con li::before{content:"\2212";background:var(--con)}
+.fit{margin:8px 0 20px;max-width:66ch;color:var(--ink2)}
+
+.q{border:0;padding:0;margin:0 0 20px}
+.q legend{padding:0;font-weight:650;margin-bottom:9px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button,.chips button{border:0;border-radius:17px;min-height:44px;padding:9px 15px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);font-size:15px;font-weight:600}
+.opts button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.ans{border-top:1px solid var(--line);padding-top:20px}
+.ans dl{display:grid;gap:12px;margin-top:14px}
+.ans dt{font-weight:650}
+.ans dd{color:var(--ink2)}
+@media(min-width:680px){.ans dl{grid-template-columns:150px 1fr;gap:12px 20px}}
+
+details{background:var(--card);border-radius:22px;box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi)}
+summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;gap:13px;align-items:center;border-radius:22px;-webkit-tap-highlight-color:transparent}
+summary::-webkit-details-marker{display:none}
+summary .t{flex:1;min-width:0}
+summary .t b{display:block;font-size:18px;line-height:1.3;font-weight:650;letter-spacing:-.01em}
+summary .t span{display:block;color:var(--ink2);font-size:15px;line-height:1.4;margin-top:2px}
+summary::after{content:"";flex:none;width:9px;height:9px;border-right:2.2px solid var(--ink2);border-bottom:2.2px solid var(--ink2);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+details[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.body{padding:2px 18px 20px;display:grid;grid-template-columns:minmax(0,1fr);gap:13px;min-width:0}
+.body>*{min-width:0}
+.body p,.body li{max-width:70ch}
+.body ul,.body ol{padding-left:22px;display:grid;gap:7px}
+.body .pc ul{padding:0}
+@media(min-width:760px){.body{padding:4px 26px 26px}summary{padding:18px 26px}}
+.chk{flex:none;appearance:none;-webkit-appearance:none;width:30px;height:30px;margin:0;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink2);display:grid;place-items:center;cursor:pointer}
+.chk:checked{background:var(--pro);box-shadow:none}
+.chk:checked::after{content:"";width:7px;height:13px;border-right:2.6px solid var(--w0);border-bottom:2.6px solid var(--w0);transform:rotate(42deg) translate(-1px,-2px)}
+.prog{display:flex;align-items:center;gap:14px;font-weight:600;font-size:15px}
+.bar{flex:1;height:9px;border-radius:9px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--pro);border-radius:9px;transition:width .35s}
+.link-btn{border:0;background:none;color:var(--accent);font-weight:600;padding:10px 0;min-height:44px}
+
+.code{position:relative;border-radius:var(--r-in);background:var(--code);color:var(--code-ink)}
+.code pre{margin:0;padding:15px 16px 17px;overflow-x:auto;font:400 14px/1.55 var(--mono);tab-size:2}
+.code .cap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 6px 5px 16px;border-bottom:1px solid rgba(255,255,255,.12);font-size:14px;color:#b6cee3}
+.code button{border:0;border-radius:11px;background:rgba(255,255,255,.14);color:#fff;padding:8px 13px;font-size:14px;font-weight:600;min-height:38px;min-width:76px}
+code{font:.9em var(--mono);background:var(--card2);border-radius:6px;padding:1px 5px;overflow-wrap:anywhere}
+pre code{background:none;padding:0;font:inherit;overflow-wrap:normal}
+
+.calc{display:grid;gap:24px}
+@media(min-width:760px){.calc{grid-template-columns:1fr 1.15fr;gap:40px}}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:16px}
+.row:first-of-type{border-top:0}
+.step{display:flex;align-items:center;gap:3px}
+.step button{width:42px;height:42px;border:0;border-radius:50%;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);font-size:21px;line-height:1}
+.step output{min-width:40px;text-align:center;font-weight:650;font-variant-numeric:tabular-nums}
+.row input,.row select{width:112px;height:42px;border:0;border-radius:13px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line);padding:0 10px;font-size:16px}
+.row select{width:150px}
+td.n,th.n{text-align:right;padding-right:0;padding-left:10px;font-variant-numeric:tabular-nums}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px}
+.dots i{width:11px;height:11px;border-radius:4px;background:var(--accent)}
+.dots i.d{opacity:.78}.dots i.w{background:var(--w2);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}.dots i.m{background:var(--loss)}.dots i.y{background:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:14px;color:var(--ink2)}
+.key .dots{display:inline-flex;margin:0 6px 0 0}
+
+.search{display:flex;align-items:center;gap:10px;border-radius:24px;padding:0 18px;height:52px;margin-top:22px;position:sticky;top:10px;z-index:5}
+.search input{flex:1;border:0;background:none;height:100%;font-size:17px;outline:none;min-width:0}
+.search:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.search svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none}
+.letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px;margin-top:16px}
+.letters button{height:42px;border:0;border-radius:13px;background:var(--card);font-weight:650}
+.letters button:disabled{opacity:.34;cursor:default}
+.az-group{display:grid;grid-template-columns:44px 1fr;gap:4px 10px;margin-top:22px;scroll-margin-top:150px}
+.az-group>h2{font-size:34px;line-height:1.2;color:var(--accent)}
+.az-group .card{padding:6px 20px}
+.az-group dt{font-weight:680;padding-top:13px;border-top:1px solid var(--line)}
+.az-group dt:first-child{border-top:0}
+.az-group dd{color:var(--ink2);padding:3px 0 13px;font-size:16px;line-height:1.45}
+.foot{margin-top:52px;font-size:15px;line-height:1.5;color:var(--ink2);max-width:74ch;display:grid;gap:9px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-transparency:reduce){.glass{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--w0)}.lens.glass{background:rgba(255,255,255,.3)}:root{--card:var(--w0);--card2:var(--w0)}}
+@media print{.tabs,.top,.wall,.lens{display:none}.view[hidden]{display:block}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wall" aria-hidden="true">
+<svg viewBox="0 0 1000 1400" preserveAspectRatio="xMidYMid slice"><defs><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="34"/></filter></defs>
+<g filter="url(#soft)" fill="none" stroke-linecap="round">
+<path d="M-120 330C180 120 420 560 1120 210" stroke="var(--w1)" stroke-width="210" opacity=".8"/>
+<path d="M-120 560C240 420 520 820 1120 470" stroke="var(--w2)" stroke-width="130" opacity=".62"/>
+<path d="M-120 770C300 640 560 980 1120 690" stroke="var(--w3)" stroke-width="120" opacity=".75"/>
+<path d="M-120 1010C260 860 620 1210 1120 930" stroke="var(--w1)" stroke-width="150" opacity=".6"/>
+<path d="M-120 1270C300 1100 640 1420 1120 1170" stroke="var(--w4)" stroke-width="190" opacity=".5"/></g></svg></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lensdefs"></defs></svg>
+
+<div class="page">
+<div class="top"><button class="icon-btn glass" id="theme" type="button" aria-label="Ganti tema"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></button></div>
+
+<main>
+<section class="view" id="v-ringkas">
+  <h1>Databasus, dari pasang sampai pulih</h1>
+  <p class="lead">Databasus menjadwalkan backup database, mengirimnya ke storage pilihan Anda, lalu membantu memulihkannya. Fokus utamanya PostgreSQL. Geser lensa kaca di bawah untuk melihat apa yang hilang kalau server mati pada saat itu.</p>
+  <div class="card sim">
+    <div class="sim-head"><h2 style="font-size:21px">Kalau server mati <span id="s-when"></span></h2></div>
+    <div class="seg" id="s-mode" role="group" aria-label="Jenis backup"></div>
+    <div class="track" id="track"><div class="lane" id="lane"></div><button class="lens glass" id="lens" type="button" role="slider" aria-label="Waktu server mati" aria-valuemin="0" aria-valuemax="10079"></button></div>
+    <div class="read" aria-live="polite">
+      <div><p class="sub small">Data yang hilang</p><p class="big" id="s-loss"></p><p class="small sub" id="s-note" style="margin-top:8px"></p></div>
+      <div><p class="sub small">File untuk restore</p><ul class="files" id="s-files"></ul></div>
+    </div>
+  </div>
+  <p class="small sub" style="margin-top:12px;max-width:74ch">Jadwalnya memakai nilai bawaan Databasus: logis setiap hari, penuh setiap Senin, inkremental setiap hari, semuanya pukul 00.00 UTC. Lama proses backup diabaikan supaya gambarnya sederhana.</p>
+
+  <div class="block"><h2>Apa saja yang bisa di-backup</h2><p>Tidak semua engine mendapat fitur yang sama. Backup fisik, PITR dan verifikasi restore hanya ada untuk PostgreSQL.</p>
+    <div class="card scroll"><table><thead><tr><th>Sumber</th><th>Versi</th><th>Metode</th><th>Cara restore</th><th>Verifikasi otomatis</th></tr></thead><tbody id="matrix"></tbody></table></div></div>
+
+  <div class="block"><h2>Yang berubah dari tutorial lama</h2>
+    <div class="card"><ul style="padding-left:22px;display:grid;gap:10px">
+      <li><b>Google Drive dan Rclone sudah dihapus</b> dari pilihan storage sejak November 2026. Yang tersedia: lokal, S3 dan yang kompatibel, NAS, Azure Blob, FTP dan SFTP.</li>
+      <li><b>Agent untuk backup fisik sudah tidak ada.</b> Sekarang semuanya berjalan jarak jauh lewat protokol replikasi. Versi terakhir yang masih memakai agent adalah 3.42.0.</li>
+      <li><b>Nama lamanya Postgresus.</b> Mengganti nama image saja tidak cukup, karena folder data dan nama database internalnya berbeda.</li>
+      <li><b>Databasus kini mem-backup dirinya sendiri</b> secara bawaan. Panduan dekripsi manual ditandai usang oleh dokumentasi resminya.</li>
+    </ul></div></div>
+</section>
+
+<section class="view" id="v-strategi" hidden>
+  <h1>Pilih jenis backup</h1>
+  <p class="lead">Jawab empat pertanyaan untuk mendapat titik awal, lalu cek kelebihan dan kekurangan tiap jenis di bawahnya.</p>
+  <div class="card" style="margin-top:26px"><div id="adv-q"></div><div class="ans" id="adv-a" aria-live="polite"></div></div>
+  <div class="block"><h2>Kelebihan dan kekurangan tiap jenis</h2><div class="chips" id="type-chips" role="group" aria-label="Jenis backup"></div><div class="card" id="type-panel"></div></div>
+  <div class="block"><h2>Berdampingan</h2><p>Khusus PostgreSQL, karena hanya di sini Anda punya empat pilihan.</p>
+    <div class="card scroll"><table><thead><tr><th></th><th>Logis</th><th>Penuh</th><th>Penuh + inkremental</th><th>+ WAL streaming</th></tr></thead><tbody id="cmp"></tbody></table></div></div>
+</section>
+
+<section class="view" id="v-panduan" hidden>
+  <h1>Panduan pemakaian</h1>
+  <p class="lead">Ikuti dari atas ke bawah untuk instalasi baru. Centangnya tersimpan di browser ini.</p>
+  <div class="seg" id="g-seg" role="group" aria-label="Bagian panduan" style="margin-top:24px"></div>
+  <div id="g-body" style="margin-top:18px"></div>
+</section>
+
+<section class="view" id="v-fitur" hidden>
+  <h1>Fitur, untung dan ruginya</h1>
+  <p class="lead">Setiap pilihan di Databasus menukar sesuatu. Pilih kategori, lalu buka fiturnya.</p>
+  <div class="chips" id="f-chips" role="group" aria-label="Kategori fitur" style="margin-top:24px"></div>
+  <div id="f-body" style="margin-top:18px"></div>
+</section>
+
+<section class="view" id="v-az" hidden>
+  <h1>Istilah A–Z</h1>
+  <p class="lead">Arti singkat dari istilah yang muncul di layar Databasus dan di panduan ini.</p>
+  <label class="search glass"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span class="sr">Cari istilah</span><input id="az-q" type="search" placeholder="Cari istilah, misalnya slot" autocomplete="off"></label>
+  <div class="letters" id="letters"></div><div id="az-list"></div>
+</section>
+</main>
+
+<footer class="foot">
+  <p>Disusun dari source code dan dokumentasi resmi Databasus v3.87.0 (28 Desember 2026). Penilaian kelebihan dan kekurangan adalah rangkuman dari perilaku yang tertulis di sana. Cek lagi catatan rilis sebelum menerapkannya di versi lain.</p>
+  <p><a href="https://github.com/databasus/databasus" rel="noopener">Repositori GitHub</a>, <a href="https://databasus.com/installation" rel="noopener">instalasi</a>, <a href="https://databasus.com/faq" rel="noopener">FAQ</a>, <a href="https://databasus.com/restore-verification" rel="noopener">verifikasi restore</a>, <a href="https://databasus.com/advanced-config" rel="noopener">konfigurasi lanjutan</a>. Catatan ini tidak resmi dan bukan buatan tim Databasus.</p>
+</footer>
+</div>
+
+<nav class="tabs glass" id="tabs" aria-label="Bagian utama"><span class="tab-ind" id="ind"></span></nav>
+<div class="sr" role="status" id="live"></div>
+
+<script>
+const D={};
+D.matrix=[
+["PostgreSQL 17–19","17, 18, 19","Logis dan fisik (PITR)","Logis lewat UI, fisik lewat skrip","Ya"],
+["PostgreSQL lama","12 sampai 16","Logis saja","Lewat UI","Ya"],
+["MySQL","5.7, 8.0, 8.4, 9, 26","Logis (mysqldump)","Lewat UI","Tidak"],
+["MariaDB","5.5, 10, 11, 12, 13","Logis (mariadb-dump)","Lewat UI","Tidak"],
+["MongoDB","4.2+, 5, 6, 7, 8, 9","Logis (mongodump)","Lewat UI","Tidak"],
+["SQLite","3","Salinan konsisten lewat SSH","Unduh file .db, pasang sendiri","Tidak"],
+["File dan folder","Server dengan SFTP","Arsip .tar.gz","Unduh, ekstrak sendiri","Tidak"]];
+
+D.types={
+logis:{n:"Logis",fit:"Pilihan awal untuk kebanyakan database. Databasus sendiri menyarankannya untuk database di bawah 50 GB.",
+pro:["Paling mudah disiapkan: cukup user yang bisa membaca data.","Berlaku untuk PostgreSQL 12 sampai 19, MySQL, MariaDB dan MongoDB.","Bisa di-restore ke versi PostgreSQL yang berbeda.","Bisa memilih schema, melewati tabel, atau menyimpan struktur tabel tanpa isinya.","Restore langsung dari UI ke database tujuan.","Dump terkompresi, sekitar 4–8 kali lebih kecil menurut dokumentasi."],
+con:["Data setelah backup terakhir hilang. Backup harian berarti risiko kehilangan sampai satu hari.","Tidak ada PITR, jadi tidak bisa kembali ke menit tertentu.","Selalu menyalin semuanya dari awal, sehingga lambat untuk database besar.","Restore membangun ulang index. UI memperkirakan 3–5 kali lama backup.","Hanya satu database per backup. Role dan pengaturan tingkat cluster perlu dicatat terpisah."]},
+penuh:{n:"Fisik penuh",fit:"Untuk PostgreSQL 17 ke atas yang besar, saat Anda ingin tiap backup berdiri sendiri.",
+pro:["Menyalin file seluruh cluster, jadi semua database ikut.","Restore lebih cepat daripada dump untuk data besar, karena index tidak dibangun ulang.","Setiap backup lengkap dan tidak bergantung pada backup lain.","Tidak perlu memasang apa pun di server database."],
+con:["Wajib PostgreSQL 17 ke atas dan versi mayor yang sama saat restore.","Tidak bisa mengambil satu tabel atau satu database saja.","Setiap backup memakan ruang sebesar cluster setelah kompresi.","Jadwal bawaannya mingguan, jadi tanpa diubah Anda bisa kehilangan data sampai tujuh hari.","Custom tablespace ditolak.","Restore lewat skrip atau langkah manual, bukan satu tombol di UI."]},
+inkremental:{n:"Penuh + inkremental",fit:"Untuk PostgreSQL besar yang perlu backup sering tanpa menyalin semuanya berulang kali.",
+pro:["Hanya blok yang berubah yang disalin, jadi lebih kecil dan cepat.","Bisa dijadwalkan sering, misalnya tiap jam.","Memakai alat bawaan PostgreSQL 17, bukan engine buatan sendiri.","Tetap bisa dipakai di layanan terkelola yang membuka replikasi."],
+con:["Restore butuh backup penuh dan semua inkremental sebelumnya dalam rantai.","Menghapus satu inkremental ikut menghapus semua inkremental sesudahnya.","Harus mengaktifkan summarize_wal di server sumber, termasuk di semua replika yang bisa menjadi primary.","Titik pulih tetap hanya di waktu backup, bukan menit mana pun."]},
+wal:{n:"+ WAL streaming",fit:"Untuk data penting yang harus bisa kembali ke detik sebelum kesalahan terjadi.",
+pro:["Satu-satunya jenis yang memberi point-in-time recovery (PITR).","Kehilangan data sangat kecil. Pada database yang sepi, segmen dipaksa berganti kira-kira tiap 5 menit.","Bisa kembali ke sesaat sebelum DELETE atau migrasi yang salah.","Tetap menyambung setelah pergantian primary di Patroni dan CloudNativePG.","Tab Monitoring menampilkan sampai kapan database bisa dipulihkan."],
+con:["Makan ruang lebih banyak dan restore lebih lama karena WAL harus diputar ulang.","Butuh izin pg_switch_wal(). RDS, Azure dan GCP tidak memberikannya, jadi opsi ini tidak tersedia di sana.","Kalau Databasus mati lama, WAL menumpuk di server database sampai batas max_slot_wal_keep_size.","Jika batas itu terlewati, slot hilang dan rantai baru harus dimulai dari backup penuh.","WAL yang hilang di tengah (WAL gap) tidak bisa dilompati saat PITR."]},
+file:{n:"File dan folder",fit:"Untuk hal di luar database yang ikut dibutuhkan saat pulih: folder upload, filestore aplikasi, konfigurasi.",
+pro:["Cukup akses SFTP, tidak ada yang dipasang di server.","Sampai 50 path dan 100 pola pengecualian, misalnya node_modules atau *.log.","Ada pemindaian untuk melihat isi backup dan file yang tidak terbaca sebelum dijalankan.","Memakai jadwal, retensi, enkripsi dan storage yang sama dengan database."],
+con:["Selalu arsip penuh, tidak ada inkremental. Media yang sudah terkompresi hampir tidak mengecil.","Satu file yang tidak bisa dibaca membuat seluruh backup gagal.","Restore dilakukan sendiri: unduh lalu ekstrak.","Tidak diambil pada detik yang sama dengan backup database, jadi keduanya bisa sedikit berbeda."]},
+sqlite:{n:"SQLite",fit:"Untuk aplikasi self-hosted yang menyimpan datanya di satu file .db.",
+pro:["Salinan konsisten dalam satu transaksi baca, termasuk isi file -wal.","Aplikasi tetap berjalan. Pada mode WAL, penulisan tidak terganggu.","Tidak perlu sqlite3 di server. Program pembacanya dikirim lalu menghapus dirinya.","Hasil unduhan berupa file .db yang langsung bisa dibuka."],
+con:["Hanya server Linux amd64 dan arm64 lewat SSH.","Pada mode WAL, user SSH juga harus bisa membaca file -wal dan -shm.","Restore manual: hentikan aplikasi, ganti filenya, jalankan lagi.","Tidak ada verifikasi restore otomatis."]}};
+
+D.cmp=[
+["Versi PostgreSQL","12–19","17–19","17–19","17–19"],
+["Cakupan","Satu database","Seluruh cluster","Seluruh cluster","Seluruh cluster"],
+["Kehilangan data terburuk","Sejak backup terakhir","Sejak backup penuh terakhir","Sejak inkremental terakhir","Sekitar 5 menit bila arsip lancar"],
+["Kembali ke waktu tertentu","Tidak","Tidak","Tidak","Ya"],
+["Restore satu tabel","Bisa, lewat pg_restore","Tidak langsung","Tidak langsung","Tidak langsung"],
+["Restore ke versi mayor lain","Bisa","Tidak","Tidak","Tidak"],
+["RDS, Azure, Cloud SQL","Bisa","Bisa bila replikasi dibuka","Bisa bila summarize_wal bisa diaktifkan","Tidak"],
+["Neon","Bisa","Ditolak","Ditolak","Ditolak"],
+["Desktop","Bisa","Tidak","Tidak","Tidak"],
+["Persiapan di server sumber","User baca","User replikasi, pg_hba, batas slot","Ditambah summarize_wal","Ditambah izin pg_switch_wal()"]];
+
+const C=(t,cap)=>({c:t,cap:cap||"Terminal"}),N=(t,i)=>({n:t,i}),P=t=>({p:t}),L=(...l)=>({l}),O=(...o)=>({o});
+D.install={
+Skrip:[P("Paling praktis untuk server Linux baru. Skrip memasang Docker bila belum ada, lalu menaruh Databasus di <code>/opt/databasus</code>."),
+C(`sudo apt-get install -y curl && \\
+sudo curl -sSL https://raw.githubusercontent.com/databasus/databasus/refs/heads/main/install-databasus.sh \\
+| sudo bash`),P("Pemasangan Docker otomatis hanya mendukung Ubuntu dan Debian. Di distro lain, pasang Docker dulu. Skrip ini berjalan sebagai root, jadi baca isinya sebelum dipakai di server penting.")],
+"Docker run":[C(`docker run -d \\
+  --name databasus \\
+  -p 4005:4005 \\
+  -v ./databasus-data:/databasus-data \\
+  --restart unless-stopped \\
+  databasus/databasus:latest`),P("Kalau Docker Hub membatasi unduhan, pakai <code>ghcr.io/databasus/databasus:latest</code>.")],
+Compose:[C(`services:
+  databasus:
+    container_name: databasus
+    image: databasus/databasus:latest
+    ports:
+      - "4005:4005"
+    volumes:
+      - ./databasus-data:/databasus-data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "databasus", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s`,"docker-compose.yml"),C("docker compose up -d"),P("Untuk produksi, kunci versinya, misalnya <code>databasus/databasus:v3.87.0</code>. Pemulihan Databasus nanti menuntut versi yang persis sama.")],
+"HTTPS (Caddy)":[P("Pakai ini kalau Databasus dibuka lewat domain. Port 4005 tidak perlu diekspos."),C(`services:
+  databasus:
+    container_name: databasus
+    image: databasus/databasus:latest
+    volumes:
+      - ./databasus-data:/databasus-data
+    restart: unless-stopped
+
+  caddy:
+    container_name: caddy
+    image: caddy:latest
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./caddy-data:/data
+      - ./caddy-config:/config
+    restart: unless-stopped
+    depends_on:
+      - databasus`,"docker-compose.yml"),C(`backup.example.com {
+    reverse_proxy databasus:4005
+}`,"Caddyfile")],
+Helm:[C(`helm install databasus oci://ghcr.io/databasus/charts/databasus \\
+  -n databasus --create-namespace
+
+kubectl port-forward svc/databasus-service 4005:4005 -n databasus`),P("Dengan Ingress:"),C(`helm install databasus oci://ghcr.io/databasus/charts/databasus \\
+  -n databasus --create-namespace \\
+  --set ingress.enabled=true \\
+  --set ingress.hosts[0].host=backup.example.com`),P("Jalankan satu replika saja. Satu instalasi dirancang untuk satu proses backend.")],
+Desktop:[P("Aplikasi untuk Windows dan Linux, tanpa Docker. Unduh dari <a href='https://databasus.com/installation' rel='noopener'>halaman instalasi</a>."),N("<b>Desktop lebih terbatas.</b> Tidak ada backup fisik, PITR, verifikasi restore atau fitur tim. Komputer juga harus menyala saat jadwal backup tiba.")]};
+
+D.steps=[
+["Siapkan server","Minimal 1 CPU, 500 MB RAM, 5 GB disk",[L("Docker Engine 20.10+ dan Docker Compose 2.0+.","5 GB untuk instalasi, ditambah ruang backup kalau memakai storage lokal.","Sebaiknya bukan server yang sama dengan database. Kalau server itu rusak, database dan backup lokalnya hilang bersamaan."),P("Pastikan server Databasus bisa menjangkau port database. Untuk jaringan tertutup, siapkan akses SSH ke server perantara.")]],
+["Pasang Databasus","Pilih satu cara, lalu buka port 4005",[{install:1},P("Buka <code>http://localhost:4005</code>. Start pertama bisa memakan waktu sampai sekitar 2 menit.")]],
+["Buat akun dan simpan master key","Akun pertama menjadi administrator",[O("Daftar dengan email dan password. Akun pertama otomatis menjadi administrator, jadi lakukan segera setelah instalasi.","Unduh master key saat diminta. Salinannya ada di <code>./databasus-data/secret.key</code>.","Simpan di password manager atau tempat lain di luar server Databasus."),N("<b>Tanpa master key, backup terenkripsi tidak bisa dibuka.</b> Menyimpannya hanya di server Databasus sama dengan tidak menyimpannya.")]],
+["Amankan akses","HTTPS, 2FA dan undangan",[L("Pakai HTTPS lewat Caddy atau reverse proxy lain jika dibuka ke internet.","Pendaftaran bebas mati secara bawaan. Biarkan begitu dan undang orang lewat tautan sekali pakai yang berlaku 3 hari.","Atur <code>SMTP_HOST</code> dan kawan-kawannya supaya undangan, reset password dan kode masuk bisa dikirim lewat email.","Wajibkan 2FA lewat email atau aplikasi autentikator di pengaturan Databasus."),C(`SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=backup@example.com
+SMTP_PASSWORD=ganti-dengan-app-password
+SMTP_FROM=backup@example.com
+DATABASUS_URL=https://backup.example.com`,"Variabel environment")]],
+["Tambah storage dan notifier","Tujuan backup dan saluran peringatan",[O("Buka Storages, tambah storage, lalu tes koneksinya.","Buka Notifiers, tambah Telegram, Slack, email, Discord, Teams, Mattermost atau webhook, lalu kirim pesan uji.","Siapkan minimal satu storage di luar server ini."),P("Untuk S3, jangan pilih kelas Glacier atau Deep Archive. File harus bisa langsung dibaca saat restore. Prefix S3 tidak bisa diganti setelah storage dibuat.")]],
+["Tambah database","Wizard: koneksi, tes, user baca",[O("Klik Add database, beri nama, pilih engine.","Untuk PostgreSQL, pilih Logis atau Fisik. Lihat tab Strategi bila ragu.","Isi host, port, user, password dan mode SSL. Aktifkan SSH tunnel bila database ada di jaringan tertutup.","Klik Test connection.","Terima tawaran membuat user khusus: read-only untuk logis, replikasi untuk fisik."),N("Database di mesin yang sama dengan container? <code>localhost</code> di dalam container bukan host Anda. Di Linux pakai <code>network_mode: host</code>. Di Windows dan macOS pakai host <code>host.docker.internal</code>.",1),N("Supabase: pakai Session Pooler (IPv4). Bawaannya hanya schema <code>public</code> yang ikut. Neon: hanya backup logis.",1)]],
+["Atur jadwal, retensi dan enkripsi","Nilai bawaan dan apa yang perlu diubah",[{html:`<div class="scroll"><table style="min-width:0"><thead><tr><th>Pengaturan</th><th>Logis</th><th>Fisik</th></tr></thead><tbody>
+<tr><th>Jadwal</th><td>Harian, 00.00 UTC</td><td>Penuh tiap Senin, inkremental harian, 00.00 UTC</td></tr>
+<tr><th>Retensi</th><td>3 bulan</td><td>Tanpa inkremental: GFS 7 hari, 4 minggu, 12 bulan, 3 tahun. Dengan inkremental: 7 rantai terakhir ditambah GFS itu</td></tr>
+<tr><th>Enkripsi</th><td>Aktif</td><td>Aktif</td></tr>
+<tr><th>Coba ulang</th><td>Ya, maksimal 3 kali gagal</td><td>Tidak ada pengaturan khusus</td></tr></tbody></table></div>`},P("Ekspresi cron ditulis dalam UTC. Pukul 02.00 WIB sama dengan 19.00 UTC hari sebelumnya:"),C("0 19 * * *","Cron, setiap hari pukul 02.00 WIB"),L("Pilih jam sepi. Hindari jam yang sama dengan job berat lain.","Nyalakan notifikasi Backup failed. Untuk WAL streaming, nyalakan juga Chain broken dan WAL gap.","Pilih dua storage atau lebih. Yang pertama di daftar adalah storage utama.")]],
+["Jalankan backup pertama","Jangan menunggu jadwal",[O("Buka tab Backups dan klik Make backup right now.","Cek status, ukuran dan durasinya. Ukuran yang jauh dari dugaan biasanya berarti ada schema atau tabel yang tidak terbaca.","Pastikan titik status setiap storage sudah tersimpan, bukan menunggu atau gagal.")]],
+["Uji restore","Backup yang belum pernah di-restore belum terbukti",[{html:"<h3>Logis lewat UI</h3>"},O("Buat database kosong sebagai tujuan.","Klik ikon restore di baris backup, isi koneksi tujuan, lalu jalankan.","Periksa jumlah baris dan coba buka aplikasinya."),N("<b>Isi database tujuan dihapus saat restore.</b> Jangan arahkan ke database produksi. Membatalkan di tengah jalan juga meninggalkan database yang rusak."),{html:"<h3>Fisik dan PITR lewat skrip</h3>"},O("Di tab Backups pilih Restore. Kosongkan Target time untuk titik terbaru, atau isi waktu yang diinginkan.","Pilih Host PostgreSQL atau Docker, lalu salin perintahnya. Tautannya sekali pakai dan berlaku 15 menit.","Siapkan folder kosong, <code>zstd</code>, dan alat klien PostgreSQL versi mayor yang sama.","Ubah pemilik folder ke user postgres, start server, dan pantau log sampai recovery selesai."),{html:"<h3>Verifikasi otomatis (PostgreSQL)</h3>"},P("Buat agent di Settings, Verification agents. Token hanya tampil sekali. Jalankan di mesin lain yang punya Docker:"),C(`curl -L -o verification-agent "https://your-databasus-host/api/v1/system/verification-agent?arch=amd64" \\
+&& chmod +x verification-agent
+
+./verification-agent start \\
+  --databasus-host=https://your-databasus-host \\
+  --agent-id=<AGENT_ID> \\
+  --token=<TOKEN> \\
+  --max-cpu=2 \\
+  --max-ram-mb=2048 \\
+  --max-disk-gb=20 \\
+  --max-concurrent-jobs=1`),P("Lalu aktifkan Scheduled verification di pengaturan database.")]],
+["Lindungi Databasus itu sendiri","Backup internal dan cara memulihkannya",[P("Akun, jadwal, kredensial dan katalog backup disalin tiap jam ke semua storage dan disimpan 30 hari. Ini aktif sejak awal. Periksa di Databasus settings, Databasus backups."),L("Pastikan ada tujuan selain storage lokal.","Master key tidak ikut di dalam backup ini."),P("Untuk pulih di server baru, taruh kedua file di folder data dan jalankan versi yang persis sama:"),C(`docker run -d \\
+  --name databasus \\
+  -p 4005:4005 \\
+  -v ./databasus-data:/databasus-data \\
+  -e RECOVERY_DUMP_PATH=/databasus-data/recovery/backup.dbbackup \\
+  -e RECOVERY_MASTER_KEY_PATH=/databasus-data/recovery/master.key \\
+  --restart unless-stopped \\
+  databasus/databasus:<version>`),N("<b>Matikan instalasi lama dulu.</b> Instalasi yang pulih langsung menjalankan jadwalnya, jadi dua instalasi akan menulis ke storage yang sama.")]],
+["Rawat dan perbarui","Kebiasaan bulanan",[L("Baca catatan rilis, unduh master key dan backup Databasus terbaru, baru perbarui.","Lakukan uji restore manual secara berkala.","Lihat pemakaian storage dan kolom ukuran backup.","Untuk WAL streaming, buka tab Monitoring."),C("cd /opt/databasus\ndocker compose pull\ndocker compose up -d","Perbarui dengan Compose"),P("Dokumentasi resmi memakai <code>docker system prune -a</code> untuk memperbarui. Perintah itu juga menghapus image lain yang tidak terpakai dan container yang berhenti di server, jadi <code>pull</code> lebih aman di server bersama."),C("helm upgrade databasus oci://ghcr.io/databasus/charts/databasus -n databasus","Perbarui dengan Helm")]]];
+
+D.pitr=[P("Databasus memeriksa semua ini saat Test connection dan menolak konfigurasi yang kurang. Menyiapkannya lebih dulu menghemat bolak-balik."),
+{html:`<div class="card scroll"><table><thead><tr><th>Syarat</th><th>Penuh</th><th>Inkremental</th><th>WAL</th><th>Catatan</th></tr></thead><tbody>
+<tr><th>PostgreSQL 17–19</th><td>Wajib</td><td>Wajib</td><td>Wajib</td><td>Versi lama hanya bisa logis</td></tr>
+<tr><th>wal_level replica atau logical</th><td>Wajib</td><td>Wajib</td><td>Wajib</td><td>Mengubahnya butuh restart</td></tr>
+<tr><th>max_wal_senders dan max_replication_slots di atas 0</th><td>Wajib</td><td>Wajib</td><td>Wajib</td><td>Mengubahnya butuh restart</td></tr>
+<tr><th>max_slot_wal_keep_size terisi</th><td>Wajib</td><td>Wajib</td><td>Wajib</td><td>Usulan Databasus: seperempat ukuran database, minimal 10 GB</td></tr>
+<tr><th>Aturan host replication di pg_hba.conf</th><td>Wajib</td><td>Wajib</td><td>Wajib</td><td>Aturan host all tidak mencakup replikasi</td></tr>
+<tr><th>Tanpa custom tablespace</th><td>Wajib</td><td>Wajib</td><td>Wajib</td><td>Bila ada, pakai backup logis</td></tr>
+<tr><th>summarize_wal = on</th><td>Tidak perlu</td><td>Wajib</td><td>Wajib</td><td>Aktifkan juga di replika</td></tr>
+<tr><th>Izin pg_switch_wal()</th><td>Tidak perlu</td><td>Tidak perlu</td><td>Wajib</td><td>Tidak tersedia di RDS, Azure dan GCP</td></tr></tbody></table></div>`},
+C(`SHOW server_version;
+SHOW wal_level;
+SHOW max_wal_senders;
+SHOW max_replication_slots;
+SHOW max_slot_wal_keep_size;
+SHOW summarize_wal;
+SELECT spcname FROM pg_tablespace;`,"Periksa kondisi sekarang (SQL)"),
+C(`ALTER SYSTEM SET summarize_wal = on;
+ALTER SYSTEM SET max_slot_wal_keep_size = '10GB';
+SELECT pg_reload_conf();
+
+-- Biasanya Databasus memberikannya saat membuat user replikasi
+GRANT EXECUTE ON FUNCTION pg_switch_wal() TO "nama_user_backup";`,"Atur sebagai superuser (SQL)"),
+C("host    replication    nama_user_backup    10.0.0.5/32    scram-sha-256","pg_hba.conf, lalu reload PostgreSQL"),
+N("<b>Batas slot berlaku untuk semua replication slot di server itu.</b> Replika yang tertinggal lebih jauh dari batas akan kehilangan slotnya dan harus dibuat ulang. Cek dulu keterlambatan replika."),
+P("Patroni: atur lewat <code>patronictl edit-config</code> supaya berlaku di semua node, dan daftarkan slot Databasus di <code>ignore_slots</code>. CloudNativePG: atur di resource Cluster dan sambungkan ke Service <code>-rw</code>.")];
+
+D.trouble=[
+["Tidak bisa terhubung ke database di localhost","Container punya jaringan sendiri. Di Linux jalankan dengan <code>network_mode: host</code>. Di Windows dan macOS isi host dengan <code>host.docker.internal</code>."],
+["Port 4005 sudah dipakai","Ubah pemetaan port menjadi, misalnya, <code>8080:4005</code>, lalu buka port 8080."],
+["Permission denied pada folder data","Pada bind mount, NFS atau CIFS, set <code>PUID</code> dan <code>PGID</code> ke pemilik folder. Opsi <code>user:</code> dari Docker tidak didukung."],
+["Replication is not allowed from this host","Tambahkan aturan <code>host replication</code> di <code>pg_hba.conf</code> dan reload. Di layanan terkelola, buka akses replikasi dari konsol penyedianya."],
+["Chain broken setelah failover","Node baru biasanya tidak punya WAL summary. Aktifkan <code>summarize_wal</code> di semua node. Databasus meminta backup penuh pengganti dengan sendirinya."],
+["Slot hilang atau backup gagal karena WAL sudah dihapus","Batas <code>max_slot_wal_keep_size</code> terlewati. Naikkan batasnya, percepat storage, dan biarkan backup penuh baru selesai."],
+["WAL gap","PITR tidak bisa melewati celah itu. Pilih waktu sebelum celah, atau jalankan backup penuh baru agar titik pulih berikutnya aman."],
+["Perintah restore menjawab 401","Tautannya sekali pakai dan kedaluwarsa dalam 15 menit. Buka lagi dialog Restore untuk mendapat yang baru."],
+["Restore gagal di extension","Umum di PostgreSQL terkelola. Aktifkan Exclude extensions di Advanced settings pada tujuan restore."],
+["Cluster hasil restore fisik tidak mau start","Di Debian dan Ubuntu, <code>postgresql.conf</code>, <code>pg_hba.conf</code> dan <code>pg_ident.conf</code> ada di <code>/etc/postgresql</code> dan tidak ikut dalam backup. Salin dari sumber, lalu sesuaikan path di dalamnya."],
+["Kode 2FA tidak sampai","Matikan syarat 2FA dari konsol server, masuk, perbaiki SMTP, lalu nyalakan lagi. Perintahnya ada di bagian Perintah."],
+["Tagihan Neon naik","Healthcheck membuat compute terus terjaga. Biarkan mati untuk Neon, sesuai bawaan Databasus."]];
+
+D.cmds=[
+C(`docker exec -it databasus ./main --new-password="PasswordBaru123" --email="owner@example.com"`,"Reset password"),
+C("docker exec -it databasus ./main --list-admins","Lihat akun administrator"),
+C("docker exec databasus databasus --create-user --email=alex@example.com --role=admin","Buat akun, password dibuat otomatis"),
+C("docker exec databasus databasus --create-api-token --email=alex@example.com","Buat token API pribadi"),
+C("docker exec -it databasus ./main --disable-2fa","Matikan syarat 2FA"),
+C(`docker exec -it databasus ./main --reset-2fa --email="owner@example.com"`,"Lepas aplikasi autentikator satu akun"),
+C("docker logs databasus","Lihat log"),
+C("curl http://localhost:4005/api/v1/system/health","Cek kesehatan untuk monitoring"),
+N("Endpoint health bisa menjawab 503 saat disk hampir penuh padahal aplikasi masih jalan. Pakai untuk peringatan, bukan untuk liveness probe Kubernetes."),
+C("./verification-agent status\n./verification-agent stop\n./verification-agent start\n./verification-agent run","Kelola agent verifikasi"),
+P("Token API memiliki hak yang sama dengan pemiliknya dan tidak kedaluwarsa. Dokumentasi API interaktif ada di <code>/api/docs</code> pada instalasi Anda.")];
+
+const F=(n,s,pro,con,x)=>({n,s,pro,con,x});
+D.feat={
+Storage:[
+F("Storage lokal","Tercepat, tetapi ikut hilang bersama server",["Tidak ada biaya dan tidak perlu akun cloud.","Backup dan restore cepat karena tidak lewat internet.","Bisa diarahkan ke disk lain yang di-mount."],["Rusak servernya, hilang juga backupnya.","Bisa memenuhi disk yang dipakai Databasus.","Subfolder tidak bisa diganti setelah dibuat."]),
+F("S3 dan yang kompatibel","Pilihan utama untuk salinan di luar server",["Berlaku untuk AWS S3, Cloudflare R2, Neon Object Storage, MinIO dan sejenisnya.","Mendukung Object Lock untuk salinan yang tidak bisa dihapus.","Kelas storage yang lebih murah bisa dipilih."],["Ada biaya penyimpanan, dan pada sebagian penyedia biaya keluar data saat restore.","Glacier dan Deep Archive tidak cocok, karena file harus langsung terbaca.","Prefix tidak bisa diganti setelah dibuat."]),
+F("Azure Blob","Setara S3 untuk lingkungan Azure",["Cocok bila infrastruktur dan penagihan sudah di Azure.","Bisa memakai connection string atau account key."],["Object Lock dari Databasus hanya untuk S3. Perlindungan hapus di Azure harus diatur sendiri."]),
+F("NAS, SFTP dan FTP","Memakai perangkat yang sudah ada",["Data tetap di jaringan sendiri tanpa biaya cloud.","SFTP terenkripsi dan bisa memakai private key.","Cocok sebagai salinan kedua di media berbeda."],["Kecepatan dan keandalannya bergantung pada perangkat Anda.","FTP biasa tidak terenkripsi di jaringan. Pilih SFTP bila ada.","NAS di gedung yang sama tidak melindungi dari kebakaran atau pencurian."]),
+F("Beberapa storage sekaligus","Setiap backup disalin ke semua tujuan",["Hilang satu storage tidak berarti hilang backup.","Salinan yang gagal dicoba terus sampai berhasil.","Menambah storage baru ikut menyalin backup lama.","Memudahkan aturan 3-2-1-1-0."],["Kebutuhan ruang dan biaya berlipat sesuai jumlah storage.","Jika storage utama mati, Databasus tidak pindah sendiri. Anda harus menaikkan storage lain ke urutan pertama.","Salinan kedua bisa tertinggal dari storage utama.","Melepas storage dari daftar menghapus salinan di sana."]),
+F("S3 Object Lock","Salinan yang tidak bisa dihapus siapa pun sebelum waktunya",["Melindungi dari ransomware, akun yang dibobol dan salah hapus.","Mode COMPLIANCE diverifikasi pada setiap versi objek."],["Tidak bisa dibatalkan, bahkan oleh administrator. Biaya berjalan sampai masa kunci habis.","Butuh bucket dengan Object Lock aktif dan izin S3 yang lebih banyak.","Isi jumlah hari hanya bila bucket tidak punya retensi bawaan."])],
+Retensi:[
+F("Rentang waktu","Hapus yang lebih tua dari N hari, bulan atau tahun",["Paling mudah dipahami dan dijelaskan ke auditor.","Jumlah file bisa diperkirakan dari jadwal."],["Terus menghapus berdasarkan umur, termasuk saat backup baru gagal terus. Notifikasi gagal wajib aktif.","Menyimpan lama dengan jadwal rapat cepat memakan ruang."]),
+F("Jumlah","Simpan N backup terakhir",["Pemakaian storage paling mudah diprediksi.","Backup lama tidak hilang hanya karena backup baru berhenti."],["Backup manual ikut dihitung dan mendorong keluar backup lama.","Mengubah jadwal mengubah jangkauan waktunya. 24 backup berarti sehari bila tiap jam, tetapi 24 hari bila harian."]),
+F("GFS (kalender)","Rapat untuk yang baru, jarang untuk yang lama",["Riwayat bertahun-tahun dengan sedikit file.","Cocok untuk kebutuhan arsip dan audit.","Satu backup bisa mengisi beberapa tingkat sekaligus."],["Lebih sulit ditebak file mana yang bertahan.","Hanya backup terbaru di tiap periode yang disimpan, dihitung dalam UTC.","Untuk backup fisik, GFS hanya berlaku pada backup penuh."]),
+F("Rantai (backup fisik)","Simpan N rantai, dengan atau tanpa backup penuh lama",["N rantai terakhir tetap utuh, termasuk inkremental dan WAL untuk PITR.","Bisa digabung dengan GFS untuk arsip backup penuh."],["Saat rantai keluar, semua inkremental dan WAL di dalamnya ikut terhapus.","Titik pulih dari backup penuh lama tidak bisa digeser ke waktu lain."]),{calc:1}],
+Keamanan:[
+F("Enkripsi backup","AES-256-GCM, aktif secara bawaan",["File di cloud tidak berguna tanpa master key.","Setiap backup memakai kunci turunan yang unik.","Perubahan pada file terdeteksi saat dekripsi."],["Master key hilang berarti backup hilang.","File di storage tidak bisa langsung dipakai dengan pg_restore. Unduh lewat Databasus dulu."],"File yang diunduh lewat tombol Download sudah tidak terenkripsi. Perlakukan seperti data produksi."),
+F("User read-only","Databasus membuatkan user dengan hak minimal",["Kredensial yang bocor tidak bisa dipakai untuk mengubah data.","Dibuat dari wizard, tanpa menulis GRANT sendiri."],["User ini tetap bisa membaca semua data yang di-backup.","Tidak bisa dipakai untuk restore. Siapkan user lain untuk itu.","Row-level security bisa membuat koneksi ditolak sampai role diberi hak yang cukup."]),
+F("SSH tunnel","Menjangkau database di jaringan tertutup",["Port database tidak perlu dibuka ke internet.","Berlaku untuk semua jenis backup, termasuk fisik."],["Menambah satu titik gagal dan satu kredensial untuk dirawat.","Koneksi SRV MongoDB tidak bisa lewat tunnel."]),
+F("Workspace dan peran","Viewer, member, admin dan owner",["Memisahkan proyek dan tim dalam satu instalasi.","Rahasia tidak pernah ditampilkan lagi setelah disimpan.","Audit log mencatat siapa melakukan apa."],["Pengaturan ekstra yang tidak berguna untuk pemakai tunggal."],"Viewer tetap bisa memulai, mengunduh dan me-restore backup logis. Jangan beri peran ini kepada orang yang tidak boleh melihat datanya."),
+F("Backup Databasus sendiri","Tiap jam, aktif sejak awal",["Akun, jadwal dan katalog bisa dipulihkan di server baru.","Memakai storage yang sudah ada."],["Pemulihan menuntut versi yang persis sama sampai angka patch.","Butuh master key yang disimpan terpisah.","Tidak berisi file backup database Anda."])],
+Pemantauan:[
+F("Verifikasi restore","Me-restore backup sungguhan di container sementara",["Satu-satunya bukti bahwa backup bisa dipakai.","Melaporkan jumlah baris per tabel.","Bisa berjalan setelah tiap backup atau terjadwal."],["Hanya untuk PostgreSQL.","Butuh mesin dengan Docker dan disk yang cukup untuk backup, data mentah, index dan cadangan sekitar 1,5 GB.","Extension yang tidak ada di lingkungan uji dilewati, jadi tidak ikut terbukti."]),
+F("Healthcheck database","Memeriksa apakah database bisa dihubungi",["Memberi tahu saat database mati, bukan hanya saat backup gagal.","Interval dan jumlah percobaan bisa diatur."],["Tidak menguji isi backup.","Pada Neon membuat compute terus menyala dan ditagih."]),
+F("Notifikasi","Email, Telegram, Slack, Discord, Teams, Mattermost, webhook",["Bisa dibedakan antara sukses dan gagal.","Satu database bisa memakai beberapa saluran."],["Notifikasi sukses yang terlalu sering mudah diabaikan.","Tidak ada kabar kalau server Databasus sendiri mati. Pantau endpoint health dari luar."]),
+F("Log dan audit","File lokal atau ekspor OpenTelemetry",["Bisa dikirim ke Loki, Datadog, SigNoz, Graylog dan lainnya.","Audit tetap terkirim walau LOG_LEVEL dinaikkan."],["Butuh sistem log terpisah untuk penyimpanan jangka panjang.","File lokal berputar di 5 MB dan hanya menyimpan 3 file lama."])],
+Instalasi:[
+F("Docker atau Compose","Pilihan umum untuk satu server",["Semua komponen dalam satu container.","Mudah dikunci versinya dan dipindahkan."],["HTTPS harus ditambahkan sendiri.","Pembaruan dijalankan manual."]),
+F("Kubernetes dengan Helm","Untuk tim yang sudah memakai Kubernetes",["Chart resmi dengan Ingress, Gateway API, TLS dan probe.","Dekat dengan database CloudNativePG di cluster yang sama."],["Hanya satu replika, jadi bukan high availability untuk Databasus.","Volume di cluster yang sama ikut hilang bila cluster rusak."]),
+F("Desktop","Windows dan Linux tanpa server",["Tidak butuh Docker atau server.","Tetap punya jadwal, enkripsi, retensi dan banyak storage."],["Tidak ada backup fisik, PITR, verifikasi dan fitur tim.","Backup terlewat saat komputer mati atau tidur."]),
+F("Databasus dibanding alat lain","pg_dump, pgBackRest dan sejenisnya",["UI, jadwal, enkripsi, notifikasi dan tim sudah jadi satu.","Satu tempat untuk PostgreSQL, MySQL, MariaDB, MongoDB dan SQLite.","Backup fisik tanpa memasang apa pun di server database."],["pgBackRest mendukung backup fisik di PostgreSQL sebelum 17, backup diferensial dan delta restore. Databasus tidak.","Untuk satu dump sesekali, pg_dump langsung lebih ringan.","Menambah satu layanan yang harus dirawat dan diamankan."])]};
+
+D.az=[
+["Agent verifikasi","Program kecil di mesin Anda yang me-restore backup ke container sementara dan melaporkan hasilnya. Berbeda dari agent backup lama yang sudah dihapus."],
+["API token","Kunci untuk skrip dan otomasi. Haknya sama dengan pemilik akun dan tidak kedaluwarsa."],
+["Audit log","Catatan siapa membuat, mengubah, mengunduh atau menghapus apa."],
+["Backup fisik","Salinan file seluruh cluster PostgreSQL lewat protokol replikasi. Butuh PostgreSQL 17 ke atas."],
+["Backup logis","Dump satu database memakai alat bawaannya, misalnya pg_dump atau mysqldump."],
+["Backup penuh","Backup fisik lengkap yang menjadi awal sebuah rantai. Di UI: Full."],
+["Chain (rantai)","Satu backup penuh beserta inkremental dan WAL yang bergantung padanya."],
+["Cron","Jadwal bebas dengan lima kolom, ditulis dalam UTC."],
+["Desktop","Versi aplikasi untuk Windows dan Linux dengan fitur lebih sedikit daripada server."],
+["Enkripsi","AES-256-GCM pada file backup dan semua rahasia yang disimpan."],
+["Exclude table data","Tabel tetap dibuat saat restore, tetapi kosong. Hati-hati bila tabel lain punya foreign key ke sana."],
+["Exclude whole tables","Tabel tidak ikut sama sekali, jadi tidak ada setelah restore."],
+["Failover","Replika naik menjadi primary setelah primary mati. Databasus melanjutkan rantai bila syaratnya terpenuhi."],
+["Files","Jenis database di Databasus untuk mem-backup file dan folder lewat SFTP."],
+["GFS","Grandfather-father-son. Retensi bertingkat per jam, hari, minggu, bulan dan tahun."],
+["Healthcheck","Pemeriksaan berkala apakah database bisa dihubungi."],
+["Helm","Cara memasang Databasus di Kubernetes."],
+["Inkremental","Backup fisik yang hanya berisi blok yang berubah sejak backup sebelumnya dalam rantai."],
+["Jadwal","Tiap jam, harian, mingguan, bulanan atau cron. Tanggal 31 otomatis menjadi hari terakhir di bulan pendek."],
+["Kompresi","zstd tingkat 5 untuk sebagian besar dump. MongoDB dan arsip file memakai gzip."],
+["Limited user","User yang dibuatkan Databasus: read-only untuk logis, replikasi untuk fisik."],
+["Local WAL queue","Folder antrean WAL di Databasus sebelum terkirim ke storage utama."],
+["Master key","Kunci di secret.key yang membuka semua enkripsi. Simpan di luar server."],
+["max_slot_wal_keep_size","Batas WAL yang boleh ditahan PostgreSQL untuk replication slot. Wajib terisi untuk backup fisik."],
+["Monitoring","Tab untuk database dengan WAL streaming. Menunjukkan apakah arsip lancar dan sampai kapan bisa dipulihkan."],
+["Neon","PostgreSQL serverless. Hanya backup logis, dan healthcheck sebaiknya mati."],
+["Notifier","Saluran pemberitahuan seperti Telegram, Slack atau email."],
+["Object Lock","Fitur S3 yang mencegah file dihapus sebelum waktunya."],
+["OpenTelemetry","Standar untuk mengirim log Databasus ke sistem log lain."],
+["PITR","Point-in-time recovery. Memulihkan cluster ke waktu yang Anda pilih dengan memutar ulang WAL."],
+["Primary storage","Storage pertama di daftar. Backup baru selalu ditulis ke sini dulu, lalu disalin ke yang lain."],
+["PUID dan PGID","ID user dan grup yang dipakai container bila izin folder tidak cocok."],
+["Queue verifikasi","Antrean pekerjaan agent. Backup baru membatalkan verifikasi lama yang masih menunggu untuk database yang sama."],
+["Read-only user","User database yang hanya bisa membaca, dipakai untuk backup logis."],
+["Replication slot","Penanda di PostgreSQL agar WAL tidak dihapus sebelum diterima Databasus."],
+["Retensi","Aturan yang menentukan backup mana yang disimpan."],
+["RPO","Seberapa banyak data yang boleh hilang, diukur dalam waktu."],
+["RTO","Seberapa lama pemulihan boleh berlangsung."],
+["Session pooler","Jalur koneksi Supabase yang disarankan untuk backup. Transaction pooler tidak cocok untuk pg_dump."],
+["SSH tunnel","Koneksi ke database melalui server SSH perantara."],
+["Storage","Tempat file backup disimpan."],
+["summarize_wal","Pengaturan PostgreSQL 17 yang mencatat blok yang berubah. Syarat backup inkremental."],
+["Tablespace","Lokasi data tambahan di PostgreSQL. Cluster dengan custom tablespace tidak bisa di-backup fisik."],
+["Timeline","Nomor cabang riwayat PostgreSQL yang naik setiap kali replika dipromosikan."],
+["Two-factor (2FA)","Kode tambahan saat masuk, lewat email atau aplikasi autentikator."],
+["UTC","Zona waktu untuk cron dan perhitungan GFS. WIB adalah UTC+7."],
+["Verifikasi restore","Uji restore otomatis yang membuktikan backup bisa dipakai."],
+["WAL","Write-ahead log. Catatan setiap perubahan di PostgreSQL."],
+["WAL gap","Segmen WAL yang hilang. PITR berhenti di celah ini."],
+["WAL streaming","Pengiriman WAL terus-menerus ke storage. Syarat PITR."],
+["Webhook","Notifier yang mengirim HTTP ke layanan Anda sendiri."],
+["Workspace","Ruang yang mengelompokkan database, storage, notifier dan anggota tim."],
+["zstd","Format kompresi yang dipakai Databasus. Diperlukan juga di mesin tempat restore fisik dijalankan."]];
+</script>
+<script>
+(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const say=t=>{$("#live").textContent=t};
+
+/* pembantu tampilan */
+const code=b=>`<div class="code"><div class="cap"><span>${esc(b.cap)}</span><button type="button" data-copy>Salin</button></div><pre tabindex="0"><code>${esc(b.c)}</code></pre></div>`;
+const render=a=>a.map(b=>b.c?code(b):b.n?`<div class="note${b.i?" info":""}"><p>${b.n}</p></div>`:b.p?`<p>${b.p}</p>`:b.l?`<ul>${b.l.map(x=>`<li>${x}</li>`).join("")}</ul>`:b.o?`<ol>${b.o.map(x=>`<li>${x}</li>`).join("")}</ol>`:b.html?b.html:b.install?`<div><div class="seg" id="inst-seg" role="group" aria-label="Cara instalasi"></div><div id="inst-body" class="body" style="padding:14px 0 0"></div></div>`:"").join("");
+const li=a=>a.map(x=>`<li>${x}</li>`).join("");
+const pc=(p,c)=>`<div class="pc"><div class="pro"><h4>Kelebihan</h4><ul>${li(p)}</ul></div><div class="con"><h4>Kekurangan</h4><ul>${li(c)}</ul></div></div>`;
+function pick(box,items,cur,fn){
+  const draw=v=>{$$("button",box).forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v))};
+  box.innerHTML=items.map(([v,t])=>`<button type="button" data-v="${v}">${t}</button>`).join("");
+  box.onclick=e=>{const b=e.target.closest("button");if(!b)return;draw(b.dataset.v);if(box.scrollWidth>box.clientWidth)box.scrollTo({left:b.offsetLeft-box.clientWidth/2+b.offsetWidth/2,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});fn(b.dataset.v)};
+  draw(cur);fn(cur);
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-copy]");if(!b)return;
+  const t=b.closest(".code").querySelector("code").textContent;let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(_){
+    const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.append(a);a.select();try{ok=document.execCommand("copy")}catch(_){}a.remove()}
+  b.textContent=ok?"Disalin":"Gagal";say(ok?"Perintah disalin":"Tidak bisa menyalin. Pilih teksnya lalu salin manual.");
+  setTimeout(()=>b.textContent="Salin",1600)});
+
+/* tema */
+const themes=["auto","light","dark"],tn={auto:"mengikuti perangkat",light:"terang",dark:"gelap"};
+const setTheme=t=>{document.documentElement.dataset.theme=t;$("#theme").setAttribute("aria-label",`Ganti tema, sekarang ${tn[t]}`);store.set("dbs-theme",t)};
+setTheme(themes.includes(store.get("dbs-theme"))?store.get("dbs-theme"):"auto");
+$("#theme").onclick=()=>{
+  const cur=document.documentElement.dataset.theme,sysDark=matchMedia("(prefers-color-scheme:dark)").matches;
+  const isDark=cur==="dark"||(cur==="auto"&&sysDark);setTheme(isDark?"light":"dark");say("Tema "+tn[document.documentElement.dataset.theme])};
+
+/* navigasi */
+const ic={ringkas:'<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4.5h4.5M12 8v4.4l3 1.8"/>',strategi:'<path d="M12 21v-7M12 14 5.5 7.5M12 14l6.5-6.5M5.5 12V7.5H10M14 7.5h4.5V12"/>',panduan:'<path d="m4 6.5 1.6 1.6L8.500 5M4 13l1.600 1.600L8.500 11.500M4 19.500l1.600 1.600L8.500 18M12 7h8M12 13.500h8M12 20h8"/>',fitur:'<path d="M12 4v16M6.500 20h11M4 8h16M4 8l-2 6h5zM20 8l-3 6h5z"/>',az:'<path d="M3 18 7 6l4 12M4.400 14h5.200M14 7h7l-7 11h7"/>'};
+const tabs=[["ringkas","Ringkas"],["strategi","Strategi"],["panduan","Panduan"],["fitur","Fitur"],["az","A–Z"]];
+$("#tabs").insertAdjacentHTML("beforeend",tabs.map(([k,t])=>`<button class="tab" type="button" data-t="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg>${t}</button>`).join(""));
+const pos={};let view;
+function go(k,push){
+  if(!tabs.some(t=>t[0]===k))k="ringkas";if(k===view)return void(push&&scrollTo(0,0));
+  if(view)pos[view]=scrollY;view=k;
+  tabs.forEach(([t],i)=>{$("#v-"+t).hidden=t!==k;const b=$(`[data-t=${t}]`);t===k?(b.setAttribute("aria-current","page"),$("#ind").style.transform=`translateX(${i*100}%)`):b.removeAttribute("aria-current")});
+  scrollTo(0,pos[k]||0);if(push)try{history.pushState(null,"","#"+k)}catch(e){}
+  if(k==="ringkas")sim();
+}
+$("#tabs").onclick=e=>{const b=e.target.closest(".tab");if(b)go(b.dataset.t,true)};
+addEventListener("popstate",()=>go(location.hash.slice(1)));
+
+/* simulator */
+const DAY=1440,days=["Sen","Sel","Rab","Kam","Jum","Sab","Min"],full=["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
+let mode="logis",t=3*DAY+17*60+20;
+const dur=m=>{const d=Math.floor(m/DAY),h=Math.floor(m%DAY/60),n=m%60,o=[];if(d)o.push(d+" hari");if(h)o.push(h+" jam");if(n&&!d)o.push(n+" menit");return o.join(" ")||"Hampir tidak ada"};
+const clock=m=>`${full[Math.floor(m/DAY)]} ${String(Math.floor(m%DAY/60)).padStart(2,"0")}.${String(m%60).padStart(2,"0")}`;
+const simNote={logis:"Titik pulihnya backup harian terakhir, untuk satu database.",penuh:"Titik pulihnya backup hari Senin. Jadwal penuh yang lebih sering memperkecil angka ini, dengan ruang lebih besar.",inkremental:"Titik pulihnya inkremental terakhir. Jadwalkan tiap jam untuk memperkecil angka ini.",wal:"Bisa kembali ke waktu mana pun sebelum titik ini, selama arsip WAL lancar dan tidak ada celah."};
+function sim(){
+  const x=v=>(1.5+v/(7*DAY)*97)+"%",d=Math.floor(t/DAY);let h="",last=0;
+  for(let i=1;i<7;i++)h+=`<span class="grid-l" style="left:${x(i*DAY)}"></span>`;
+  const mk=(c,i)=>`<span class="mk ${c}${i*DAY>t?" after":""}" style="left:calc(${x(i*DAY)} + 2px)"></span>`;
+  if(mode==="logis"){for(let i=0;i<7;i++)h+=mk("logic",i);last=d*DAY}
+  else{h+=mk("full",0);if(mode!=="penuh"){for(let i=1;i<7;i++)h+=mk("inc",i);last=d*DAY}}
+  if(mode==="wal"){h+=`<span class="wal" style="left:${x(0)};width:calc(${x(t)} - ${x(0)})"></span>`;last=t}
+  const w=mode==="wal"?"3px":`calc(${x(t)} - ${x(last)})`;
+  const lossBox=`<span class="loss" style="left:${mode==="wal"?`calc(${x(t)} - 3px)`:x(last)};width:${w}"></span>`;
+  $("#lane").innerHTML=h;$$(".loss,.day",$("#track")).forEach(n=>n.remove());
+  $("#track").insertAdjacentHTML("afterbegin",(mode==="wal"?"":lossBox)+days.map((n,i)=>`<span class="day" style="left:${x((i+.5)*DAY)}">${n}</span>`).join(""));
+  const L=$("#lens");L.style.left=`clamp(22px,${x(t)},calc(100% - 22px))`;L.setAttribute("aria-valuenow",t);L.setAttribute("aria-valuetext",clock(t));
+  $("#s-when").textContent=clock(t);$("#s-loss").textContent=mode==="wal"?"Sekitar 5 menit":dur(t-last);$("#s-note").textContent=simNote[mode];
+  const f=mode==="logis"?[`Dump ${full[d]}`]:["Penuh Senin"];
+  if((mode==="inkremental"||mode==="wal")&&d>0)f.push(d===1?"Inkremental Selasa":`${d} inkremental, Selasa sampai ${full[d]}`);
+  if(mode==="wal")f.push(`WAL sejak ${full[d]} 00.00`);
+  $("#s-files").innerHTML=li(f);
+}
+const T=$("#track"),setX=e=>{const r=T.getBoundingClientRect(),p=((e.clientX-r.left)/r.width*100-1.5)/97;t=Math.max(0,Math.min(7*DAY-1,Math.round(p*7*DAY/10)*10));sim()};
+let drag=false;
+T.addEventListener("pointerdown",e=>{drag=true;try{T.setPointerCapture(e.pointerId)}catch(_){}setX(e);$("#lens").focus({preventScroll:true})});
+T.addEventListener("pointermove",e=>{if(drag)setX(e)});
+["pointerup","pointercancel","lostpointercapture"].forEach(n=>T.addEventListener(n,()=>drag=false));
+$("#lens").addEventListener("keydown",e=>{const s={ArrowRight:60,ArrowUp:60,ArrowLeft:-60,ArrowDown:-60,PageUp:DAY,PageDown:-DAY}[e.key];if(s)t+=s;else if(e.key==="Home")t=0;else if(e.key==="End")t=7*DAY-1;else return;e.preventDefault();t=Math.max(0,Math.min(7*DAY-1,t));sim()});
+pick($("#s-mode"),[["logis","Logis"],["penuh","Penuh"],["inkremental","+ Inkremental"],["wal","+ WAL"]],mode,v=>{mode=v;sim()});
+$("#matrix").innerHTML=D.matrix.map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
+$("#cmp").innerHTML=D.cmp.map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
+
+/* penasihat */
+const A={e:"pg17",h:"self",s:"small",r:"hour"};
+const Q=[["e","Apa yang di-backup?",[["pg17","PostgreSQL 17–19"],["pg12","PostgreSQL 12–16"],["my","MySQL atau MariaDB"],["mongo","MongoDB"],["lite","SQLite"],["file","File dan folder"]]],
+["h","Di mana PostgreSQL berjalan?",[["self","Server sendiri"],["rds","RDS, Azure, Cloud SQL"],["neon","Neon atau Supabase"]]],
+["s","Berapa besar datanya?",[["small","Di bawah 50 GB"],["big","50 GB atau lebih"]]],
+["r","Berapa banyak data yang boleh hilang?",[["day","Satu hari"],["hour","Satu jam"],["min","Beberapa menit"]]]];
+function advise(a){
+  const pg=a.e==="pg17"||a.e==="pg12",log=a.r==="day"?"Harian di jam sepi":"Tiap jam",ret=a.r==="day"?"GFS 7 hari, 4 minggu, 12 bulan. Tambah tahunan bila perlu arsip.":"GFS 24 jam, 7 hari, 4 minggu, 12 bulan.";
+  let o={t:"Backup logis",j:log,k:ret,y:"User read-only yang dibuatkan wizard.",m:"Data sejak backup terakhir tetap bisa hilang, dan setiap backup menyalin semuanya."};
+  if(a.e==="lite")return{t:"Salinan SQLite lewat SSH",j:log,k:ret,y:"Akses SSH ke server Linux, dengan izin baca untuk file .db, -wal dan -shm.",m:"Restore manual dan tidak ada verifikasi otomatis."+(a.r==="min"?" Target beberapa menit tidak tercapai dengan jadwal tiap jam. Cron yang lebih rapat bisa membantu bila filenya kecil.":"")};
+  if(a.e==="file")return{t:"Backup file dan folder",j:a.s==="big"?"Harian di jam sepi":log,k:a.s==="big"?"Jumlah: 7 terakhir, supaya ruang terkendali.":ret,y:"Akses SFTP dan izin baca untuk semua file. Jalankan pemindaian sebelum backup pertama.",m:"Setiap backup adalah arsip penuh."+(a.s==="big"?" Untuk 50 GB ke atas, alat dengan backup inkremental untuk file biasanya lebih hemat.":"")+(a.r==="min"?" Target beberapa menit tidak realistis untuk arsip penuh.":"")};
+  if(pg&&a.h==="neon"){o.y="Neon: pakai pilihan Neon di wizard dan biarkan healthcheck mati. Supabase: sambungkan lewat Session Pooler.";o.m="Neon menolak backup fisik, dan panduan Supabase hanya membahas Session Pooler dengan schema public."+(a.r==="min"?" Untuk kehilangan data hanya beberapa menit, andalkan juga fitur pemulihan dari penyedianya.":"");return o}
+  if(a.e==="pg17"){
+    if(a.r==="min"&&a.h==="self")return{t:"Penuh + inkremental + WAL streaming",j:a.s==="big"?"Penuh mingguan, inkremental harian, WAL terus-menerus":"Penuh harian atau mingguan, inkremental harian, WAL terus-menerus",k:"2 sampai 4 rantai terakhir untuk PITR, ditambah GFS untuk backup penuh lama.",y:"Semua syarat di Panduan, bagian Syarat PITR, termasuk izin pg_switch_wal().",m:"Paling banyak persiapan dan ruang, dan restore lewat skrip. Tambah satu backup logis mingguan bila ingin bisa mengambil satu tabel."};
+    if(a.r==="min")return{t:"Penuh + inkremental tiap jam",j:"Penuh mingguan, inkremental tiap jam",k:"2 sampai 4 rantai terakhir, ditambah GFS untuk backup penuh.",y:"Replikasi dibuka oleh penyedia dan summarize_wal bisa diaktifkan. Kalau tidak, pakai backup logis tiap jam.",m:"WAL streaming tidak tersedia di sini, jadi target beberapa menit tidak tercapai lewat Databasus saja. Aktifkan juga PITR milik penyedia."};
+    if(a.s==="big")return{t:"Penuh + inkremental",j:a.r==="hour"?"Penuh mingguan, inkremental tiap jam":"Penuh mingguan, inkremental harian",k:"2 sampai 4 rantai terakhir, ditambah GFS untuk backup penuh.",y:"summarize_wal aktif, batas slot terisi, dan aturan host replication."+(a.h==="rds"?" Pastikan penyedia membuka replikasi untuk user Anda.":""),m:"Restore seluruh cluster ke versi mayor yang sama. Tidak bisa mengambil satu tabel."};
+    return o}
+  if(a.r==="min")o.m=({pg12:"Target beberapa menit tidak tercapai. Naikkan ke PostgreSQL 17 untuk memakai WAL streaming, atau lihat pgBackRest yang mendukung PITR di versi lama.",my:"Target beberapa menit tidak tercapai, karena Databasus tidak mengarsipkan binlog. Simpan binlog dengan cara lain bila perlu.",mongo:"Target beberapa menit tidak tercapai, karena Databasus tidak membaca oplog. Atlas punya pemulihan berkelanjutan sendiri."})[a.e];
+  else if(a.s==="big")o.m="Dump di atas 50 GB lambat dan restorenya lebih lambat lagi. Ukur dulu durasinya sebelum memilih jadwal tiap jam."+(a.e==="pg12"?" Naik ke PostgreSQL 17 membuka backup inkremental.":"");
+  if(a.e==="mongo"&&a.r!=="min")o.m+=" Untuk sharded cluster, backup tidak dikoordinasikan antar-shard.";
+  if(a.e==="my"){o.y="User read-only. Snapshot memakai --single-transaction, jadi konsistensinya berlaku untuk tabel InnoDB."}
+  if(a.e==="mongo")o.y="User read-only. Arahkan ke secondary bila ingin meringankan primary.";
+  return o}
+function advDraw(){
+  $("#adv-q").innerHTML=Q.map(([k,q,os])=>k==="h"&&!A.e.startsWith("pg")?"":`<fieldset class="q"><legend>${q}</legend><div class="opts">${os.map(([v,n])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${A[k]===v}">${n}</button>`).join("")}</div></fieldset>`).join("");
+  const r=advise(A);$("#adv-a").innerHTML=`<p class="sub small">Titik awal yang disarankan</p><h2 style="margin-top:2px">${r.t}</h2><dl><dt>Jadwal</dt><dd>${r.j}</dd><dt>Retensi</dt><dd>${r.k}</dd><dt>Yang disiapkan</dt><dd>${r.y}</dd><dt>Yang dikorbankan</dt><dd>${r.m}</dd></dl>`}
+$("#adv-q").onclick=e=>{const b=e.target.closest("button");if(!b)return;const{k,v}=b.dataset;A[k]=v;advDraw();$(`#adv-q [data-k=${k}][data-v=${v}]`)?.focus({preventScroll:true})};
+advDraw();
+pick($("#type-chips"),Object.entries(D.types).map(([k,v])=>[k,v.n]),"logis",k=>{const x=D.types[k];$("#type-panel").innerHTML=`<h3 style="font-size:22px">${x.n}</h3><p class="fit">${x.fit}</p>${pc(x.pro,x.con)}`});
+
+/* panduan */
+let done=new Set();try{done=new Set(JSON.parse(store.get("dbs-steps")||"[]"))}catch(e){}
+const openSteps=new Set([0]);
+const G={langkah(){
+  $("#g-body").innerHTML=`<div class="prog"><span id="p-t"></span><span class="bar"><i id="p-b"></i></span><button type="button" class="link-btn" id="p-r">Ulangi</button></div><div class="stack" style="margin-top:10px">${D.steps.map((s,i)=>`<details data-i="${i}"${openSteps.has(i)?" open":""}><summary><input class="chk" type="checkbox" data-i="${i}" aria-label="Tandai selesai: ${s[0]}"${done.has(i)?" checked":""}><span class="t"><b>${i+1}. ${s[0]}</b><span>${s[1]}</span></span></summary><div class="body">${render(s[2])}</div></details>`).join("")}</div>`;
+  $$("#g-body details").forEach(d=>d.addEventListener("toggle",()=>d.open?openSteps.add(+d.dataset.i):openSteps.delete(+d.dataset.i)));
+  const p=()=>{$("#p-t").textContent=`${done.size} dari ${D.steps.length} selesai`;$("#p-b").style.width=done.size/D.steps.length*100+"%";store.set("dbs-steps",JSON.stringify([...done]))};p();
+  $$("#g-body .chk").forEach(c=>{c.addEventListener("click",e=>e.stopPropagation());c.onchange=()=>{c.checked?done.add(+c.dataset.i):done.delete(+c.dataset.i);p()}});
+  $("#p-r").onclick=()=>{done.clear();$$("#g-body .chk").forEach(c=>c.checked=false);p()};
+  pick($("#inst-seg"),Object.keys(D.install).map(k=>[k,k]),"Skrip",k=>$("#inst-body").innerHTML=render(D.install[k]))},
+pitr(){$("#g-body").innerHTML=`<div class="stack">${render(D.pitr)}</div>`},
+masalah(){$("#g-body").innerHTML=`<div class="stack">${D.trouble.map(([a,b])=>`<details><summary><span class="t"><b>${a}</b></span></summary><div class="body"><p>${b}</p></div></details>`).join("")}</div>`},
+perintah(){$("#g-body").innerHTML=`<div class="stack">${render(D.cmds)}</div>`}};
+pick($("#g-seg"),[["langkah","Langkah"],["pitr","Syarat PITR"],["masalah","Masalah umum"],["perintah","Perintah"]],"langkah",k=>G[k]());
+
+/* fitur dan kalkulator retensi */
+const R={every:24,d:7,h:0,w:4,m:12,y:3,gb:5,st:2};
+function gfs(times,r){ // times: ms UTC, terbaru dulu
+  const H=36e5,DD=864e5,ref=times[0];
+  const key={h:x=>Math.floor(x/H),d:x=>Math.floor(x/DD),w:x=>Math.floor((Math.floor(x/DD)+3)/7),m:x=>{const z=new Date(x);return z.getUTCFullYear()*12+z.getUTCMonth()},y:x=>new Date(x).getUTCFullYear()};
+  const keep=new Map();
+  for(const l of["h","d","w","m","y"]){const n=r[l];if(!n)continue;const max=l==="h"||l==="d"?n-1:n,seen=new Set(),k0=key[l](ref);
+    for(const x of times){const k=key[l](x);if(k0-k>max)break;if(!seen.has(k)){seen.add(k);if(!keep.has(x))keep.set(x,l)}}}
+  return keep}
+window.__gfs=gfs;
+const age=ms=>{const d=Math.round(ms/864e5);return d<1?"kurang dari sehari":d<60?d+" hari":d<700?Math.round(d/30.4)+" bulan":(d/365.25).toFixed(1).replace(".",",")+" tahun"};
+const gb=n=>n>=1000?(n/1000).toFixed(1).replace(".",",")+" TB":(Math.round(n*10)/10).toString().replace(".",",")+" GB";
+function calcOut(){
+  const now=new Date(),t0=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()),step=R.every*36e5,n=Math.ceil((R.y+2)*366*24/R.every),ts=Array.from({length:n},(_,i)=>t0-i*step);
+  const k=gfs(ts,R),kt=[...k.keys()].sort((a,b)=>b-a);
+  const m3=ts.filter(x=>x>=Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-3,now.getUTCDate())).length;
+  const row=(nm,c,old)=>`<tr><th>${nm}</th><td class="n">${c}</td><td class="n">${c?age(old):"–"}</td><td class="n">${gb(c*R.gb*R.st)}</td></tr>`;
+  $("#c-out").innerHTML=`<table><thead><tr><th>Aturan</th><th class="n">File</th><th class="n">Tertua</th><th class="n">Total</th></tr></thead><tbody>${row("GFS",kt.length,kt.length?t0-kt[kt.length-1]:0)}${row("3 bulan",m3,(m3-1)*step)}${row("100 terakhir",100,99*step)}</tbody></table>
+  <div class="dots" role="img" aria-label="${kt.length} backup yang disimpan GFS">${kt.slice(0,160).map(x=>`<i class="${k.get(x)}"></i>`).join("")}</div>
+  <div class="key">${[["h d","jam atau hari"],["w","minggu"],["m","bulan"],["y","tahun"]].map(([c,n])=>`<span><span class="dots"><i class="${c}"></i></span>${n}</span>`).join("")}</div>`}
+function calc(){
+  const names={h:"Jam",d:"Hari",w:"Minggu",m:"Bulan",y:"Tahun"},maxs={h:72,d:60,w:52,m:36,y:10};
+  return{html:`<div class="card"><h2 style="font-size:24px">Berapa file yang tersisa?</h2><p class="fit">Bandingkan GFS dengan dua aturan lain untuk jadwal yang sama. Angka awalnya mendekati bawaan Databasus.</p><div class="calc"><div id="c-in">
+  <div class="row"><label for="c-ev">Jadwal backup</label><select id="c-ev"><option value="1">Tiap jam</option><option value="6">Tiap 6 jam</option><option value="24" selected>Harian</option></select></div>
+  ${["h","d","w","m","y"].map(l=>`<div class="row"><span>${names[l]}</span><span class="step"><button type="button" data-l="${l}" data-d="-1" aria-label="Kurangi ${names[l].toLowerCase()}">−</button><output id="c-${l}">${R[l]}</output><button type="button" data-l="${l}" data-d="1" aria-label="Tambah ${names[l].toLowerCase()}">+</button></span></div>`).join("")}
+  <div class="row"><label for="c-gb">Ukuran satu file, GB</label><input id="c-gb" type="number" inputmode="decimal" min="0" step="0.1" value="${R.gb}"></div>
+  <div class="row"><label for="c-st">Jumlah storage</label><input id="c-st" type="number" inputmode="numeric" min="1" max="10" step="1" value="${R.st}"></div></div><div id="c-out" aria-live="polite"></div></div>
+  <p class="small sub" style="margin-top:16px">Dihitung per hari ini dalam UTC, dengan anggapan semua backup sukses dan ukurannya sama. Minggu, bulan dan tahun menyimpan periode yang sudah selesai ditambah satu kandidat periode berjalan.</p></div>`,
+  init(){$("#c-ev").value=R.every;$("#c-ev").onchange=e=>{R.every=+e.target.value;calcOut()};
+    $("#c-in").onclick=e=>{const b=e.target.closest("[data-l]");if(!b)return;const l=b.dataset.l;R[l]=Math.max(0,Math.min(maxs[l],R[l]+ +b.dataset.d));$("#c-"+l).textContent=R[l];calcOut()};
+    $("#c-gb").oninput=e=>{R.gb=Math.max(0,parseFloat(e.target.value)||0);calcOut()};$("#c-st").oninput=e=>{R.st=Math.max(1,Math.min(10,parseInt(e.target.value)||1));calcOut()};calcOut()}}}
+pick($("#f-chips"),Object.keys(D.feat).map(k=>[k,k]),"Storage",k=>{
+  let init;$("#f-body").innerHTML=`<div class="stack">${D.feat[k].map((f,i)=>{if(f.calc){const c=calc();init=c.init;return c.html}return`<details${i?"":" open"}><summary><span class="t"><b>${f.n}</b><span>${f.s}</span></span></summary><div class="body">${pc(f.pro,f.con)}${f.x?`<div class="note"><p>${f.x}</p></div>`:""}</div></details>`}).join("")}</div>`;init&&init()});
+
+/* A–Z */
+const groups={};[...D.az].sort((a,b)=>a[0].localeCompare(b[0],"id")).forEach(x=>(groups[x[0][0].toUpperCase()]??=[]).push(x));
+$("#letters").innerHTML=[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(l=>`<button type="button" data-l="${l}"${groups[l]?"":" disabled"} aria-label="Huruf ${l}">${l}</button>`).join("");
+$("#letters").onclick=e=>{const b=e.target.closest("button");if(!b)return;if($("#az-q").value){$("#az-q").value="";az("")}$("#L-"+b.dataset.l).scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})};
+function az(q){q=q.trim().toLowerCase();const h=Object.keys(groups).sort().map(l=>{const r=groups[l].filter(([a,b])=>!q||(a+" "+b).toLowerCase().includes(q));return r.length?`<section class="az-group" id="L-${l}"><h2>${l}</h2><div class="card"><dl>${r.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl></div></section>`:""}).join("");
+  $("#az-list").innerHTML=h||`<div class="card" style="margin-top:22px"><p>Tidak ada istilah yang cocok. Coba kata yang lebih pendek, misalnya "wal" atau "slot".</p></div>`}
+az("");$("#az-q").oninput=e=>az(e.target.value);
+
+/* pembiasan kaca: hanya Chromium yang merender filter SVG di backdrop-filter */
+const chromium=!!(navigator.userAgentData?.brands?.some(b=>/Chromium/.test(b.brand))||(window.chrome&&/Chrome\//.test(navigator.userAgent)));
+function refract(el,id,bezel,scale,blur){
+  if(!chromium)return;
+  const make=()=>{const w=Math.round(el.offsetWidth),h=Math.round(el.offsetHeight);if(!w||!h)return;
+    const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d"),im=g.createImageData(w,h),r=Math.min(w,h,2*parseFloat(getComputedStyle(el).borderTopLeftRadius))/2;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const px=x+.5-w/2,py=y+.5-h/2,qx=Math.abs(px)-(w/2-r),qy=Math.abs(py)-(h/2-r),mx=Math.max(qx,0),my=Math.max(qy,0),len=Math.hypot(mx,my);
+      const inside=-(len+Math.min(Math.max(qx,qy),0)-r);let nx=0,ny=0;
+      if(len>0){nx=mx/len*Math.sign(px);ny=my/len*Math.sign(py)}else if(qx>qy)nx=Math.sign(px);else ny=Math.sign(py);
+      const k=Math.max(0,Math.min(1,1-inside/bezel)),a=1-Math.sqrt(1-k*k),i=(y*w+x)*4;
+      im.data[i]=128-nx*a*127;im.data[i+1]=128-ny*a*127;im.data[i+2]=128;im.data[i+3]=255}
+    g.putImageData(im,0,0);
+    $("#"+id)?.remove();
+    $("#lensdefs").insertAdjacentHTML("beforeend",`<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" result="m" preserveAspectRatio="none"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/></filter>`);
+    el.style.backdropFilter=`blur(${blur}px) url(#${id}) saturate(1.5)`};
+  make();new ResizeObserver(make).observe(el)}
+if(!matchMedia("(prefers-reduced-transparency:reduce)").matches){refract($("#lens"),"lz-lens",20,62,.4);refract($("#tabs"),"lz-tabs",20,54,7)}
+if(!chromium)$("#lens").style.cssText+=";-webkit-backdrop-filter:blur(1.5px) saturate(1.6) brightness(1.12);backdrop-filter:blur(1.5px) saturate(1.6) brightness(1.12)";
+
+go(location.hash.slice(1)||"ringkas");
+})();
+</script>
+</body>
+</html>
