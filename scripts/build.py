@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Salin notes/ ke _site/ dan buat index.html, feed.xml, sitemap.xml, 404.html.
+"""Salin notes/ ke _site/ dan buat index.html, feed.xml, sitemap.xml, robots.txt, 404.html,
+halaman redirect untuk catatan yang di-rename, dan cek link rusak.
 Hanya butuh Python 3 dan git."""
 import os
 import re
@@ -12,7 +13,7 @@ from email.utils import format_datetime
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 SITE_TITLE = "WithEsa"
 SITE_DESC = "Learn X WithEsa"
@@ -67,7 +68,8 @@ def warn(path, msg):
 
 
 def git_dates():
-    """One git call -> (added, updated): repo-relative path -> date.
+    """One git call -> (added, updated, moved).
+    added/updated: repo-relative path -> date. moved: old path -> current path.
     Walks history oldest first. Renames keep the added date; a pure rename
     (R100) does not count as an update."""
     r = subprocess.run(
@@ -75,7 +77,16 @@ def git_dates():
          "--name-status", "--format=@%as", "--", "notes"],
         cwd=ROOT, capture_output=True, text=True,
     )
-    added, updated, day = {}, {}, ""
+    added, updated, moved, day = {}, {}, {}, ""
+
+    def move(old, new):
+        # Point earlier names of `old` to `new` as well
+        for k, v in moved.items():
+            if v == old:
+                moved[k] = new
+        moved[old] = new
+        moved.pop(new, None)  # `new` is a live path again, not a redirect
+
     for line in r.stdout.splitlines():
         if not line:
             continue
@@ -87,22 +98,27 @@ def git_dates():
         if kind in ("A", "M", "T") and len(f) == 2:
             added.setdefault(f[1], day)
             updated[f[1]] = day
+            if kind == "A":
+                moved.pop(f[1], None)
         elif kind == "D" and len(f) == 2:
             added.pop(f[1], None)
             updated.pop(f[1], None)
+            for k in [k for k, v in moved.items() if v == f[1]]:
+                del moved[k]
         elif kind == "R" and len(f) == 3:
             added[f[2]] = added.pop(f[1], day)
             last = updated.pop(f[1], day)
             updated[f[2]] = last if f[0] == "R100" else day
+            move(f[1], f[2])
         elif kind == "C" and len(f) == 3:
             added.setdefault(f[2], day)
             updated[f[2]] = day
-    return added, updated
+            moved.pop(f[2], None)
+    return added, updated, moved
 
 
-def collect():
+def collect(added, updated):
     notes = []
-    added, updated = git_dates()
     for p in sorted(NOTES.rglob("*.html")):
         rel = p.relative_to(NOTES)
         if is_draft(rel):
@@ -118,6 +134,7 @@ def collect():
         mtime = datetime.fromtimestamp(p.stat().st_mtime).strftime("%Y-%m-%d")
         date = added.get(key) or mtime
         notes.append({
+            "src": p,
             "url": "notes/" + quote(rel.as_posix()),
             "title": title or p.stem.replace("-", " "),
             "desc": m.description,
@@ -163,7 +180,8 @@ def chips(notes):
 
 BACK_LINK = """<style>
 #withesa-back {
-  position: fixed; left: 1rem; bottom: 1rem; z-index: 2147483647;
+  position: fixed; z-index: 2147483647;
+  top: calc(1rem + env(safe-area-inset-top)); left: calc(1rem + env(safe-area-inset-left));
   padding: .55rem 1rem; border-radius: 999px; text-decoration: none;
   font: 500 14px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   color: #1d1d1f; background: rgba(255, 255, 255, .55);
@@ -440,6 +458,83 @@ NOT_FOUND = """<!doctype html>
 """
 
 
+REDIRECT = """<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Dipindah</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{abs}">
+<meta http-equiv="refresh" content="0; url={href}">
+<script>location.replace("{href}" + location.hash)</script>
+</head>
+<body><p>Catatan ini sudah dipindah ke <a href="{href}">{href}</a>.</p></body>
+</html>
+"""
+
+
+def write_redirects(moved):
+    """Stub page at each old note path that points to its current path.
+    Returns site path (e.g. notes/a.html) -> current URL path."""
+    out = {}
+    for old, new in sorted(moved.items()):
+        if not (old.startswith("notes/") and old.endswith(".html")):
+            continue
+        if is_draft(Path(new).relative_to("notes")) or not (ROOT / new).is_file():
+            continue
+        target = OUT / old
+        if target.exists():  # a real note lives there now
+            continue
+        href = "/" + quote(new)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(REDIRECT.format(href=escape(href), abs=escape(SITE_URL + href)), encoding="utf-8")
+        out[old] = href
+    return out
+
+
+class Links(HTMLParser):
+    """Collect href/src values from tags that load or link to a page or file."""
+    ATTRS = {"a": "href", "link": "href", "img": "src", "script": "src", "iframe": "src",
+             "source": "src", "video": "src", "audio": "src", "track": "src"}
+
+    def __init__(self):
+        super().__init__()
+        self.urls = []
+
+    def handle_starttag(self, tag, attrs):
+        want = self.ATTRS.get(tag)
+        for k, v in attrs:
+            if v and (k == want or (tag == "video" and k == "poster")):
+                self.urls.append(v.strip())
+
+
+def check_links(notes, redirects):
+    """Warn about relative links in notes that point to missing files or old URLs."""
+    site = OUT.resolve()
+    for n in notes:
+        src = n["src"]
+        base = OUT / "notes" / src.relative_to(NOTES).parent
+        parser = Links()
+        parser.feed(src.read_text(encoding="utf-8", errors="replace"))
+        for url in parser.urls:
+            if not url or url.startswith(("#", "//")) or re.match(r"[a-z][a-z0-9+.-]*:", url, re.I):
+                continue
+            path = unquote(url.split("#", 1)[0].split("?", 1)[0])
+            if not path:
+                continue
+            target = Path(os.path.normpath(OUT / path.lstrip("/") if path.startswith("/") else base / path))
+            if path.endswith("/") or target.is_dir():
+                target = target / "index.html"
+            if not target.resolve().is_relative_to(site):
+                warn(src, f"link keluar dari situs: {url}")
+                continue
+            key = target.resolve().relative_to(site).as_posix()
+            if key in redirects:
+                warn(src, f"link ke URL lama {url}, ganti ke {redirects[key]}")
+            elif not target.exists():
+                warn(src, f"link rusak: {url}")
+
+
 def rss_date(day):
     return format_datetime(datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=timezone.utc))
 
@@ -478,7 +573,8 @@ def main():
     if STATIC.is_dir():
         shutil.copytree(STATIC, OUT, ignore=skip, dirs_exist_ok=True)
     shutil.copytree(NOTES, OUT / "notes", ignore=skip)
-    notes = collect()
+    added, updated, moved = git_dates()
+    notes = collect(added, updated)
     by_url = {n["url"]: n for n in notes}
     for p in (OUT / "notes").rglob("*.html"):
         rel = p.relative_to(OUT)
@@ -492,8 +588,13 @@ def main():
         NOT_FOUND.format(title=escape(SITE_TITLE), css=CSS, icon=ICON), encoding="utf-8")
     (OUT / "feed.xml").write_text(feed(listed), encoding="utf-8")
     (OUT / "sitemap.xml").write_text(sitemap(listed), encoding="utf-8")
+    (OUT / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n", encoding="utf-8")
+    redirects = write_redirects(moved)
+    check_links(notes, redirects)
     hidden = len(notes) - len(listed)
-    print(f"{len(listed)} catatan" + (f" (+{hidden} noindex)" if hidden else "") + f" -> {OUT}")
+    print(f"{len(listed)} catatan" + (f" (+{hidden} noindex)" if hidden else "")
+          + (f", {len(redirects)} redirect" if redirects else "") + f" -> {OUT}")
 
 
 if __name__ == "__main__":
