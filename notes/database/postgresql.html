@@ -1,0 +1,2128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Catatan PostgreSQL</title>
+<meta name="description" content="Belajar PostgreSQL dalam lima stage, dari SQL dan index sampai migrasi tanpa downtime, dengan simulasi interaktif, studi kasus, dan lab lokal.">
+<meta name="claude:search" content="Catatan belajar database dengan fokus PostgreSQL dalam bahasa Indonesia. Lima stage dari SQL dan index sampai migrasi tanpa downtime, dengan simulasi interaktif, lima studi kasus tanya jawab, kartu kilat, dan script Python untuk lab lokal. Tampilan kaca bening di atas wallpaper biru, bergaya liquid glass. Nama lain: belajar Postgres, database roadmap, Postgres cheat sheet.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:light dark;
+--sky:light-dark(#d5eaff,#061524);--ink:light-dark(#0a1a2a,#eef5fc);--dim:light-dark(#3a5066,#a9bed1);
+--tint:light-dark(#0058d0,#7cc0ff);--fill:light-dark(#0a6cf0,#2b86f5);--hot:light-dark(#c2371a,#ff9478);--hotf:light-dark(#d23f22,#d9482b);
+--glass:light-dark(rgba(255,255,255,.78),rgba(16,32,49,.78));--thin:light-dark(rgba(255,255,255,.5),rgba(40,66,92,.45));
+--edge:light-dark(rgba(255,255,255,.95),rgba(200,228,255,.34));--edge2:light-dark(rgba(255,255,255,.4),rgba(200,228,255,.08));
+--line:light-dark(rgba(10,40,75,.13),rgba(190,220,250,.15));--shade:light-dark(rgba(16,60,110,.16),rgba(0,0,0,.42));
+--code:light-dark(rgba(8,28,50,.93),rgba(2,10,19,.72));
+--r1:light-dark(#a8d4fb,#0d3355);--r2:light-dark(#7fc0f8,#0b4a7d);--r3:light-dark(#a5ecf0,#0c5c69);--r4:light-dark(#ffd3bd,#6b3326)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.58 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif;letter-spacing:-.022em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,6.4vw,56px);font-weight:700}h2{font-size:clamp(23px,3vw,28px);font-weight:700}h3{font-size:18px;line-height:1.25;letter-spacing:-.012em}
+p,ul,ol{margin:0 0 .85em}ul,ol{padding-left:1.25em}li{margin-bottom:.35em}li::marker{color:var(--tint)}
+a{color:var(--tint)}b,strong{font-weight:650}
+code,pre,kbd{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.89em;overflow-wrap:anywhere;background:var(--line);padding:.1em .36em;border-radius:6px}
+main{max-width:1120px;margin:auto;padding:calc(28px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) calc(130px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+.js .view:not(.on){display:none}.lead{font-size:18px;line-height:1.5;max-width:60ch}.dim{color:var(--dim)}.small{font-size:14px;line-height:1.5}
+/* kaca: panel panjang tanpa blur (wallpaper sudah lembut), kaca kecil memakai blur asli */
+.glass{position:relative;background:var(--glass);border-radius:28px;box-shadow:inset 1.2px 1.2px .5px var(--edge),inset -1px -1px .5px var(--edge2),inset 0 0 22px var(--edge2),0 14px 40px -12px var(--shade)}
+.pad{padding:clamp(18px,3vw,30px)}
+button,.btn{font:inherit;font-weight:600;line-height:1.2;color:var(--ink);min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--thin);box-shadow:inset 1px 1px .5px var(--edge),inset -1px -1px .5px var(--edge2),0 4px 14px -6px var(--shade);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .25s cubic-bezier(.3,1.6,.5,1);-webkit-tap-highlight-color:transparent}
+button:active,.btn:active{transform:scale(.95)}.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--fill) 84%,#fff),var(--fill));color:#fff;box-shadow:inset 1px 1px .5px rgba(255,255,255,.6),inset -1px -1px .5px rgba(255,255,255,.2),0 8px 20px -8px var(--fill)}
+button[aria-pressed=true]{background:var(--fill);color:#fff}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--tint);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}pre,.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>document.documentElement.classList.add('js');new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+.wall{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+</style>
+<svg class="wall" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+<linearGradient id="w1" x1="0" y1="0" x2="1" y2="1"><stop style="stop-color:var(--r2)"/><stop offset="1" style="stop-color:var(--sky)"/></linearGradient>
+<linearGradient id="w2" x1="1" y1="0" x2="0" y2="1"><stop style="stop-color:var(--r3)"/><stop offset="1" style="stop-color:var(--r1)"/></linearGradient>
+<linearGradient id="w3" x1="0" y1="0" x2=".7" y2="1"><stop style="stop-color:var(--r4)"/><stop offset="1" style="stop-color:var(--r3)"/></linearGradient>
+<linearGradient id="w4" x1="0" y1="1" x2="1" y2="0"><stop style="stop-color:var(--r2)"/><stop offset="1" style="stop-color:var(--r1)"/></linearGradient>
+</defs>
+<path d="M1000 0V470C820 520 700 300 560 250C470 218 420 90 470 0Z" fill="url(#w1)" opacity=".75"/>
+<path d="M1000 210C880 330 760 360 640 470C480 616 240 560 0 700V1000H1000Z" fill="url(#w2)"/>
+<path d="M1000 420C860 470 800 610 640 680C440 768 200 720 0 850V1000H1000Z" fill="url(#w3)"/>
+<path d="M1000 640C880 660 760 800 600 850C420 906 180 880 0 960V1000H1000Z" fill="url(#w4)"/>
+</svg>
+<main>
+
+<!-- ═══════════ BERANDA ═══════════ -->
+<style>
+.hero{display:grid;gap:12px 48px;align-items:center;padding-top:8px}
+.hero .lead{margin:16px 0 20px}.disc{cursor:pointer;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}.disc:hover,.disc:focus-visible{transform:translateX(6px)}
+.cyl{width:100%;max-width:440px;margin:auto;display:block}.cyl text{font-family:inherit;fill:#fff;text-anchor:middle}.disc .ok{opacity:0}.disc.done .ok{opacity:1}
+.cases{list-style:none;margin:0;padding:0;counter-reset:k}.cases li{margin:0;border-top:1px solid var(--line)}.cases li:first-child{border:0}
+.cases a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;align-items:center;padding:16px 2px;color:inherit;text-decoration:none}
+.cases b{font-size:18px;line-height:1.3}.cases span{color:var(--dim)}.cases em{font:700 clamp(20px,3.4vw,28px)/1.1 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;color:var(--tint);text-align:right}
+.home2{display:grid;gap:18px;margin-top:26px}
+.how{display:grid;gap:14px}.how h3{margin-bottom:4px}.how p{margin:0}
+@media(min-width:860px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,460px);min-height:min(620px,78vh)}.home2{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
+</style>
+<section class="view on" id="home">
+<div class="hero">
+<div>
+<h1>Catatan PostgreSQL</h1>
+<p class="lead">Dari query pertama sampai mengganti kolom di tabel 10 juta baris tanpa downtime. Tiap stage punya simulasi, satu kasus nyata, dan lab yang bisa kamu jalankan di laptop.</p>
+<div class="row"><a class="btn pri" href="#stage-1" id="resume">Mulai dari Stage 1</a><a class="btn" href="#lab">Siapkan lab</a></div>
+<p class="small dim" style="margin-top:18px" id="prog">Tandai stage yang sudah kamu kuasai, lapisannya akan terisi.</p>
+</div>
+<svg class="cyl" viewBox="0 0 440 520" role="group" aria-label="Lima stage belajar">
+<defs>
+<linearGradient id="side" x1="0" x2="1"><stop stop-color="#fff" stop-opacity=".55"/><stop offset=".12" stop-color="#fff" stop-opacity=".08"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset=".9" stop-color="#001a33" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient>
+<linearGradient id="lid" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".6" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
+</defs>
+<ellipse cx="220" cy="492" rx="180" ry="24" fill="#04203c" opacity=".2"/>
+<g id="discs"></g>
+</svg>
+</div>
+<div class="home2">
+<div class="glass pad"><h2 style="margin-bottom:8px">Lima kasus yang akan kamu pecahkan</h2>
+<ol class="cases">
+<li><a href="#kasus-1"><b>Query 10 detik jadi di bawah 50 ms</b><em>12.995 → 1,6 ms</em><span>EXPLAIN ANALYZE, index partial, covering</span></a></li>
+<li><a href="#kasus-2"><b>Bug double-spend, diperbaiki dua cara</b><em>2× → 1× tarik</em><span>Lost update, FOR UPDATE, SERIALIZABLE</span></a></li>
+<li><a href="#kasus-3"><b>Hapus 1 juta baris, disk tidak menyusut</b><em>284 → 284 MB</em><span>MVCC, VACUUM, REPACK</span></a></li>
+<li><a href="#kasus-4"><b>Partisi tabel per bulan</b><em>12 → 1 partisi</em><span>RANGE, pruning, DETACH</span></a></li>
+<li><a href="#kasus-5"><b>Ganti nama kolom di tabel 10 juta baris</b><em>0 error</em><span>Antrean kunci, expand dan contract, view</span></a></li>
+</ol>
+<p class="small dim" style="margin:14px 0 0">Angka hasil menjalankan script lab di PostgreSQL 16.16 dengan 2 vCPU. Di laptopmu angkanya berbeda, polanya sama.</p></div>
+<div class="glass pad how"><h2>Cara belajar</h2>
+<div><h3>Baca stage-nya</h3><p>Mainkan simulasinya sampai kamu bisa menebak hasil tombol berikutnya.</p></div>
+<div><h3>Jawab kasusnya sendiri</h3><p>Tulis tebakanmu dulu. Jawaban di bagian Q&amp;A tertutup sampai kamu buka.</p></div>
+<div><h3>Buktikan di lab</h3><p><code>practice</code> menyiapkan soal yang rusak, <code>check</code> menilai perbaikanmu.</p></div>
+<p class="small dim" style="margin:0">Acuan catatan ini PostgreSQL 19, rilis 19 November 2026. Fitur yang hanya ada di versi baru ditandai nomor versinya.</p></div>
+</div>
+</section>
+<!-- ═══════════ STAGE: gaya bersama ═══════════ -->
+<style>
+.seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr) minmax(0,1.08fr) minmax(0,.9fr) minmax(0,1.08fr);gap:4px;padding:5px;border-radius:28px;margin-bottom:26px;max-width:560px}
+.seg a{display:grid;justify-items:center;min-height:46px;border-radius:23px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;line-height:1.15;letter-spacing:-.025em;align-content:center;gap:2px}
+.seg a[aria-current]{background:var(--fill);color:#fff;box-shadow:inset 1px 1px .5px rgba(255,255,255,.6),inset -1px -1px .5px rgba(255,255,255,.25)}
+.top{display:grid;gap:12px;margin-bottom:22px}.top .lead{margin:0}
+.sim{margin-bottom:22px}.sim h2{margin-bottom:6px}.sim>p{max-width:66ch}.out{font-variant-numeric:tabular-nums}
+.n{padding:26px 0;border-top:1px solid var(--line);display:grid;gap:12px}.n:first-child{border:0;padding-top:4px}.n:last-child{padding-bottom:4px}
+.n>div>:last-child{margin-bottom:0}
+@media(min-width:940px){.n{grid-template-columns:230px minmax(0,1fr);gap:34px}.n h2{font-size:22px;line-height:1.15}}
+pre{margin:12px 0 14px;padding:14px 16px;border-radius:18px;background:var(--code);color:#dcebfa;font-size:13.5px;line-height:1.6;position:relative;box-shadow:inset 1px 1px .5px rgba(255,255,255,.22)}
+pre code{all:unset;font:inherit;white-space:pre}pre .k{color:#7cc7ff}pre .s{color:#ffc2a8}pre .c{color:#8fa9c0}pre .b{color:#ff9d84;font-weight:600}
+.cp{position:relative}.cp>button{position:absolute;right:8px;top:8px;z-index:1;min-height:34px;padding:0 12px;font-size:13px;color:#fff;background:rgba(120,165,210,.32)}
+.cp pre{padding-top:48px}@media(min-width:700px){.cp pre{padding-top:16px;padding-right:96px}}
+table{border-collapse:collapse;width:100%;margin:10px 0 14px;font-size:15px;line-height:1.45}th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-top:1px solid var(--line)}th{border:0;color:var(--dim);font-weight:600;font-size:14px}
+@media(max-width:640px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.2em}.stack td::before{content:attr(data-l);float:inline-start;width:7.7em;margin-inline-start:-8.2em;color:var(--dim)}.stack td:first-child{padding-inline-start:0;font-weight:650}.stack td:first-child::before{content:none}}
+.trap{background:color-mix(in srgb,var(--hotf) 13%,transparent);border-radius:16px;padding:12px 16px;margin:12px 0}.trap b:first-child{color:var(--hot)}
+.new{background:color-mix(in srgb,var(--fill) 12%,transparent);border-radius:16px;padding:12px 16px;margin:12px 0}.new b:first-child{color:var(--tint)}
+details{border-top:1px solid var(--line)}details:first-of-type{border:0}summary{list-style:none;cursor:pointer;padding:14px 34px 14px 0;font-weight:600;position:relative;min-height:44px}summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:8px;top:21px;width:9px;height:9px;border:solid var(--tint);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}details[open]>summary::after{transform:rotate(-135deg);top:25px}
+details>div{padding:0 0 16px;max-width:70ch}details>div>:last-child{margin-bottom:0}
+.end{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.hb{display:grid;grid-template-columns:fit-content(150px) minmax(0,1fr) auto;gap:6px 12px;align-items:center;margin:14px 0;font-size:15px}.hb i{display:block;height:22px;border-radius:11px;background:var(--line);overflow:hidden}.hb i::before{content:"";display:block;height:100%;width:max(4px,var(--w));background:var(--dim);opacity:.55;border-radius:11px;transition:width .35s}.hb i.win::before{background:var(--fill);opacity:1}.hb i.bad::before{background:var(--hotf);opacity:1}.hb b{font-variant-numeric:tabular-nums;text-align:right}
+@media(max-width:560px){.hb{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px}.hb span{grid-column:1/-1}.hb i{margin-bottom:8px}}
+input[type=range]{width:100%;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:42px;height:28px;margin-top:-10px;border-radius:14px;background:#fff;box-shadow:0 3px 10px rgba(0,30,60,.35),inset 0 -2px 4px rgba(10,108,240,.2)}
+input[type=range]::-moz-range-thumb{width:42px;height:28px;border:0;border-radius:14px;background:#fff;box-shadow:0 3px 10px rgba(0,30,60,.35)}
+</style>
+
+<!-- ═══════════ STAGE 1 ═══════════ -->
+<section class="view stage" id="stage-1">
+<nav class="seg glass" aria-label="Pilih stage"></nav>
+<div class="top"><h1>SQL, index, dan query plan</h1><p class="lead">Setelah stage ini kamu bisa membaca EXPLAIN, menemukan node yang mahal, dan memilih index yang tepat tanpa coba-coba.</p></div>
+
+<div class="sim glass pad"><h2>Kapan planner memilih index?</h2>
+<p>Tabel <code>orders</code> berisi 5 juta baris dalam 41.667 halaman. Geser jumlah baris yang cocok dengan filter, lalu lihat jalur mana yang paling murah.</p>
+<label for="sel" class="out"><b id="selN"></b></label>
+<input type="range" id="sel" min="0" max="100" value="15" aria-describedby="selO">
+<div class="hb" id="cost"></div>
+<div class="row" role="group" aria-label="Jenis disk"><button id="rpc4" aria-pressed="true">Default, random_page_cost 4</button><button id="rpc1" aria-pressed="false">SSD, 1.1</button></div>
+<p id="selO" aria-live="polite" style="margin:14px 0 0"></p>
+<p class="small dim" style="margin:8px 0 0">Model ringkas dari rumus biaya PostgreSQL, dengan baris yang tersebar acak. Satuan biaya bukan milidetik.</p>
+</div>
+
+<div class="glass pad">
+<section class="n"><h2>Urutan SQL dijalankan</h2><div>
+<p>Kamu menulis <code>SELECT</code> paling atas, tetapi database mengerjakannya hampir paling akhir:</p>
+<p><b>FROM/JOIN → WHERE → GROUP BY → HAVING → window → SELECT → DISTINCT → ORDER BY → LIMIT</b></p>
+<p>Itu sebabnya alias dari <code>SELECT</code> tidak bisa dipakai di <code>WHERE</code>, dan hasil window function hanya bisa disaring lewat subquery.</p>
+<pre data-c>-- 1 order terbaru per pelanggan, khas Postgres
+SELECT DISTINCT ON (customer_id) customer_id, id, total, created_at
+FROM orders
+ORDER BY customer_id, created_at DESC;
+
+-- versi window function, bisa ambil N teratas
+SELECT * FROM (
+  SELECT o.*, row_number() OVER (PARTITION BY customer_id
+                                 ORDER BY created_at DESC) AS rn
+  FROM orders o) t
+WHERE rn &lt;= 3;</pre>
+</div></section>
+
+<section class="n"><h2>Jenis index</h2><div>
+<p>Index adalah salinan kecil data yang sudah diurutkan. Membaca jadi cepat, tetapi setiap INSERT dan sebagian UPDATE harus ikut memeliharanya.</p>
+<table class="stack"><thead><tr><th>Jenis</th><th>Cocok untuk</th><th>Contoh</th></tr></thead><tbody>
+<tr><td>B-tree</td><td>Sama dengan, rentang, urutan. Pilihan default.</td><td><code>created_at &gt;= …</code></td></tr>
+<tr><td>GIN</td><td>Satu baris punya banyak nilai</td><td>JSONB, array, full-text, trigram</td></tr>
+<tr><td>GiST</td><td>Tumpang tindih dan jarak terdekat</td><td>Rentang jadwal, PostGIS</td></tr>
+<tr><td>BRIN</td><td>Tabel raksasa yang urut secara fisik</td><td>Log berdasarkan waktu</td></tr>
+<tr><td>Hash</td><td>Hanya sama dengan, nilai panjang</td><td>URL, token</td></tr>
+</tbody></table></div></section>
+
+<section class="n"><h2>Tiga trik B-tree</h2><div>
+<pre data-c>-- Multi-kolom: kolom "=" dulu, kolom rentang/urutan belakangan
+CREATE INDEX ON orders (customer_id, created_at DESC);
+
+-- Partial: hanya baris yang memang dicari
+CREATE INDEX ON orders (created_at) WHERE status = 'pending';
+
+-- Covering: kolom tambahan ikut disimpan, heap tidak disentuh
+CREATE INDEX ON orders (customer_id) INCLUDE (total);
+
+-- Expression: kalau filter memang memakai fungsi
+CREATE INDEX ON users (lower(email));</pre>
+<p>Index <code>(a, b)</code> melayani filter pada <code>a</code> atau <code>a, b</code>. Untuk filter pada <code>b</code> saja, dulu percuma.</p>
+<div class="new"><b>PostgreSQL 18+</b> punya skip scan: index <code>(a, b)</code> bisa dipakai untuk filter <code>b</code> kalau <code>a</code> hanya punya sedikit nilai unik.</div>
+</div></section>
+
+<section class="n"><h2>Membaca EXPLAIN</h2><div>
+<pre data-c>EXPLAIN (ANALYZE, BUFFERS) SELECT …;</pre>
+<ol>
+<li><b>Mulai dari node paling dalam.</b> Node anak memberi makan node di atasnya.</li>
+<li><b>Kalikan dengan loops.</b> <code>actual time</code> adalah rata-rata per putaran. 277 ms dengan <code>loops=30</code> berarti 8,3 detik.</li>
+<li><b>Bandingkan rows perkiraan dan rows nyata.</b> Selisih 10× atau lebih berarti statistik meleset, dan pilihan join bisa ikut salah.</li>
+<li><b>Lihat Rows Removed by Filter.</b> Angka besar berarti database membaca banyak baris hanya untuk dibuang.</li>
+<li><b>Lihat Buffers.</b> Satu buffer = 8 kB. Ini ukuran kerja yang paling stabil, tidak terpengaruh cache hangat atau dingin.</li>
+<li><b>Waspadai <code>external merge</code>.</b> Sort tumpah ke disk karena <code>work_mem</code> kurang.</li>
+</ol>
+<div class="trap"><b>Hati-hati.</b> <code>EXPLAIN ANALYZE</code> benar-benar menjalankan query. Untuk UPDATE atau DELETE, bungkus dengan <code>BEGIN; … ROLLBACK;</code>.</div>
+</div></section>
+
+<section class="n"><h2>Kenapa index tidak dipakai?</h2><div>
+<table class="stack"><thead><tr><th>Penyebab</th><th>Perbaikan</th></tr></thead><tbody>
+<tr><td>Fungsi pada kolom: <code>date(created_at) = …</code></td><td>Tulis sebagai rentang, atau buat expression index</td></tr>
+<tr><td>Tipe berbeda: <code>bigint</code> dibandingkan <code>numeric</code></td><td>Samakan tipe parameter dari aplikasi</td></tr>
+<tr><td><code>LIKE '%kata%'</code></td><td>GIN dengan <code>pg_trgm</code></td></tr>
+<tr><td>Baris yang cocok terlalu banyak</td><td>Memang benar pakai Seq Scan</td></tr>
+<tr><td>Statistik basi setelah impor besar</td><td><code>ANALYZE nama_tabel;</code></td></tr>
+<tr><td>Dua kolom saling berkaitan (kota, provinsi)</td><td><code>CREATE STATISTICS … (dependencies)</code></td></tr>
+</tbody></table></div></section>
+
+<section class="n"><h2>Mencari query yang layak diperbaiki</h2><div>
+<p>Jangan menebak. <code>pg_stat_statements</code> mencatat total waktu tiap pola query. Query 5 ms yang jalan sejuta kali sering lebih mahal daripada laporan 10 detik yang jalan sekali.</p>
+<pre data-c>-- perlu shared_preload_libraries = 'pg_stat_statements'
+SELECT round(total_exec_time)::bigint AS total_ms, calls,
+       round(mean_exec_time::numeric, 1) AS rata_ms, left(query, 80) AS query
+FROM pg_stat_statements
+ORDER BY total_exec_time DESC LIMIT 10;</pre></div></section>
+
+<section class="n"><h2>Tanya jawab kilat</h2><div class="qq">
+<details><summary>Kenapa Index Only Scan kadang tetap membaca heap?</summary><div><p>Index tidak menyimpan info visibilitas baris. Postgres mengecek visibility map; kalau halamannya belum ditandai all-visible, ia mampir ke heap (terlihat sebagai <code>Heap Fetches</code>). VACUUM yang memperbarui peta itu.</p></div></details>
+<details><summary>Apa beda Index Scan dan Bitmap Heap Scan?</summary><div><p>Index Scan mengambil baris satu per satu mengikuti urutan index, cocok untuk sedikit baris atau butuh urutan. Bitmap Scan mengumpulkan daftar halaman dulu, mengurutkannya, lalu membaca heap berurutan. Cocok untuk jumlah menengah, dan bisa menggabungkan dua index.</p></div></details>
+<details><summary>Kapan index justru merugikan?</summary><div><p>Saat jarang dipakai membaca tetapi tabelnya sering ditulis. Tiap index menambah kerja INSERT, menambah WAL, dan bisa menggagalkan HOT update. Cek <code>idx_scan = 0</code> di <code>pg_stat_user_indexes</code>, termasuk di replica, sebelum menghapusnya.</p></div></details>
+<details><summary>Kenapa OFFSET 100000 lambat walau ada index?</summary><div><p>Postgres tetap membaca 100.000 baris lalu membuangnya. Pakai keyset pagination: <code>WHERE (created_at, id) &lt; ($1, $2) ORDER BY created_at DESC, id DESC LIMIT 20</code>.</p></div></details>
+<details><summary>Nested Loop, Hash Join, Merge Join: kapan masing-masing bagus?</summary><div><p>Nested Loop untuk sisi luar yang kecil dengan index di sisi dalam. Hash Join untuk gabungan besar dengan kondisi sama dengan, asal tabel hash muat di memori. Merge Join untuk dua sisi yang sudah terurut.</p></div></details>
+</div></section>
+</div>
+<div class="end"><button class="mark" data-s="1"></button><a class="btn pri" href="#kasus-1">Kerjakan kasus query lambat</a></div>
+</section>
+
+<!-- ═══════════ STAGE 2 ═══════════ -->
+<style>
+.chat{display:grid;gap:8px;margin:14px 0;align-content:start}.chat p{margin:0;max-width:84%;padding:9px 14px;border-radius:20px;font-size:15px;line-height:1.4}.chat code{background:none;padding:0;display:block;font-size:13px;opacity:.95}
+.chat .a{justify-self:start;background:var(--line);border-bottom-left-radius:6px}.chat .b{justify-self:end;background:var(--fill);color:#fff;border-bottom-right-radius:6px}.chat .w{opacity:.72;outline:2px dashed currentColor;outline-offset:-4px}.chat .x{background:var(--hotf);color:#fff}
+.money{display:flex;flex-wrap:wrap;gap:6px 28px;font-size:15px;color:var(--dim)}.money b{display:block;font-size:26px;letter-spacing:-.02em;color:var(--ink);line-height:1.2;font-variant-numeric:tabular-nums}.money .no{color:var(--hot)}
+</style>
+<section class="view stage" id="stage-2">
+<nav class="seg glass" aria-label="Pilih stage"></nav>
+<div class="top"><h1>Transaksi, isolation, dan lock</h1><p class="lead">Setelah stage ini kamu tahu apa yang dijamin BEGIN dan COMMIT, apa yang tidak, dan siapa yang menunggu siapa.</p></div>
+<div class="sim glass pad"><h2>Dua orang, satu saldo</h2>
+<p>ATM (kiri) dan HP (kanan) menarik 100.000 bersamaan dari rekening berisi 100.000. Pilih strateginya, lalu maju selangkah demi selangkah.</p>
+<div class="row" id="txm" role="group" aria-label="Strategi"></div>
+<div class="chat" id="chat" aria-live="polite"></div>
+<div class="money"><span>Saldo<b id="mB"></b></span><span>Uang keluar<b id="mO"></b></span><span style="flex:1 1 220px;align-self:end" id="mV"></span></div>
+<div class="row" style="margin-top:14px"><button class="pri" id="txn">Langkah berikutnya</button><button id="txr">Ulang</button></div>
+</div>
+<div class="glass pad">
+<section class="n"><h2>Apa arti ACID sehari-hari</h2><div>
+<ul><li><b>Atomicity.</b> Semua perintah berhasil atau semuanya batal.</li><li><b>Consistency.</b> Constraint selalu terpenuhi saat COMMIT.</li><li><b>Isolation.</b> Seberapa jauh transaksi lain boleh terlihat. Ini bisa diatur, dan default-nya bukan yang paling ketat.</li><li><b>Durability.</b> Setelah COMMIT, data selamat walau server mati. WAL yang menjaminnya.</li></ul>
+<div class="trap"><b>Salah kaprah.</b> Membungkus kode dengan BEGIN dan COMMIT tidak mencegah race condition. Default Postgres adalah READ COMMITTED, dan dua transaksi boleh membaca nilai yang sama.</div>
+</div></section>
+<section class="n"><h2>Tiga level isolation</h2><div>
+<table class="stack"><thead><tr><th>Level</th><th>Snapshot</th><th>Lost update</th><th>Write skew</th></tr></thead><tbody>
+<tr><td>READ COMMITTED (default)</td><td>Baru di tiap perintah</td><td>Bisa terjadi</td><td>Bisa terjadi</td></tr>
+<tr><td>REPEATABLE READ</td><td>Satu untuk seluruh transaksi</td><td>Ditolak, error 40001</td><td>Bisa terjadi</td></tr>
+<tr><td>SERIALIZABLE</td><td>Satu, plus pelacakan konflik baca</td><td>Ditolak, error 40001</td><td>Ditolak, error 40001</td></tr>
+</tbody></table>
+<p><b>Write skew:</b> dua dokter jaga sama-sama mengecek "masih ada dokter lain", lalu keduanya izin pulang. Mereka mengubah baris berbeda, jadi kunci baris tidak menolong. Hanya SERIALIZABLE, atau mengunci baris induk yang sama, yang mencegahnya.</p>
+<p>Postgres tidak pernah menampilkan dirty read. READ UNCOMMITTED diperlakukan sama dengan READ COMMITTED.</p></div></section>
+<section class="n"><h2>Pola retry</h2><div>
+<p>Kalau memakai REPEATABLE READ atau SERIALIZABLE, retry adalah bagian dari desain. Ulangi <b>seluruh</b> transaksi, termasuk SELECT dan logikanya.</p>
+<pre data-c="py">import random, time
+import psycopg
+from psycopg import errors
+
+def run_tx(conn, work, tries=5):
+    conn.isolation_level = psycopg.IsolationLevel.SERIALIZABLE
+    for i in range(tries):
+        try:
+            with conn.transaction():
+                return work(conn)          # baca + putuskan + tulis
+        except (errors.SerializationFailure, errors.DeadlockDetected):
+            time.sleep(random.uniform(0, 0.05 * 2 ** i))
+    raise RuntimeError("masih konflik setelah %d percobaan" % tries)</pre></div></section>
+<section class="n"><h2>Lock tabel yang perlu dihafal</h2><div>
+<table class="stack"><thead><tr><th>Lock</th><th>Diambil oleh</th><th>Memblokir</th></tr></thead><tbody>
+<tr><td>ACCESS SHARE</td><td>SELECT</td><td>Hanya ACCESS EXCLUSIVE</td></tr>
+<tr><td>ROW EXCLUSIVE</td><td>INSERT, UPDATE, DELETE</td><td>CREATE INDEX biasa, DDL</td></tr>
+<tr><td>SHARE UPDATE EXCLUSIVE</td><td>VACUUM, ANALYZE, CREATE INDEX CONCURRENTLY, VALIDATE CONSTRAINT</td><td>Sesamanya dan DDL, baca tulis tetap jalan</td></tr>
+<tr><td>SHARE</td><td>CREATE INDEX</td><td>Semua tulis</td></tr>
+<tr><td>ACCESS EXCLUSIVE</td><td>Sebagian besar ALTER TABLE, DROP, TRUNCATE, VACUUM FULL</td><td>Semuanya, termasuk SELECT</td></tr>
+</tbody></table>
+<div class="trap"><b>Antrean lock.</b> ALTER TABLE yang sedang <i>menunggu</i> pun memblokir query baru di belakangnya. Selalu pasang <code>lock_timeout</code> sebelum DDL. Lihat simulasinya di Stage 5.</div></div></section>
+<section class="n"><h2>Lock baris dan antrean kerja</h2><div>
+<pre data-c>-- ambil satu pekerjaan tanpa berebut dengan worker lain
+WITH job AS (
+  SELECT id FROM jobs WHERE status = 'queued'
+  ORDER BY id LIMIT 1
+  FOR UPDATE SKIP LOCKED)
+UPDATE jobs SET status = 'running', started_at = now()
+FROM job WHERE jobs.id = job.id
+RETURNING jobs.*;</pre>
+<p><code>FOR UPDATE</code> menunggu, <code>NOWAIT</code> langsung error, <code>SKIP LOCKED</code> melompati baris yang sedang dipegang orang lain.</p></div></section>
+<section class="n"><h2>Deadlock</h2><div>
+<p>A mengunci baris 1 lalu butuh 2, B mengunci 2 lalu butuh 1. Setelah <code>deadlock_timeout</code> (1 detik) Postgres membatalkan salah satunya. Pencegahannya: semua kode mengunci dengan urutan yang sama.</p>
+<pre data-c>-- transfer: kunci kedua rekening berurutan menurut id
+SELECT id FROM accounts WHERE id IN (7, 3) ORDER BY id FOR UPDATE;</pre></div></section>
+<section class="n"><h2>Siapa memblokir siapa</h2><div>
+<pre data-c>SELECT a.pid, pg_blocking_pids(a.pid) AS diblokir_oleh, a.state,
+       now() - a.xact_start AS umur_transaksi, left(a.query, 60) AS query
+FROM pg_stat_activity a
+WHERE cardinality(pg_blocking_pids(a.pid)) > 0;
+
+-- pagar yang layak dipasang untuk user aplikasi
+ALTER ROLE app SET statement_timeout = '30s';
+ALTER ROLE app SET idle_in_transaction_session_timeout = '60s';</pre></div></section>
+<section class="n"><h2>Tanya jawab kilat</h2><div class="qq">
+<details><summary>Apakah SELECT memblokir UPDATE?</summary><div><p>Tidak. Berkat MVCC, pembaca melihat versi lama dan penulis membuat versi baru. Yang saling menunggu hanya dua penulis pada baris yang sama.</p></div></details>
+<details><summary>Kapan memilih pesimis, kapan optimis?</summary><div><p>Konflik sering (stok barang flash sale): pesimis, <code>FOR UPDATE</code> atau UPDATE atomik, karena retry berulang malah boros. Konflik jarang (edit profil): optimis, lewat SERIALIZABLE atau kolom <code>version</code>.</p></div></details>
+<details><summary>Kenapa transaksi harus pendek?</summary><div><p>Kunci baris dipegang sampai COMMIT, koneksi tertahan, dan snapshot lama menghalangi VACUUM. Jangan memanggil API pihak ketiga di tengah transaksi.</p></div></details>
+<details><summary>Apa gunanya advisory lock?</summary><div><p>Kunci dengan makna buatanmu sendiri, tidak terikat baris. Contoh: <code>pg_try_advisory_xact_lock(42)</code> supaya hanya satu worker yang menjalankan job harian.</p></div></details>
+<details><summary>UPDATE … SET n = n + 1 tanpa FOR UPDATE, aman?</summary><div><p>Aman. UPDATE mengunci baris, dan di READ COMMITTED nilai terbaru dibaca ulang setelah menunggu. Yang tidak aman adalah menghitung nilai baru di aplikasi dari hasil SELECT sebelumnya.</p></div></details>
+</div></section>
+</div>
+<div class="end"><button class="mark" data-s="2"></button><a class="btn pri" href="#kasus-2">Kerjakan kasus double-spend</a></div>
+</section>
+<!-- ═══════════ STAGE 3 ═══════════ -->
+<style>
+.heap{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;margin:14px 0}.page{border-radius:18px;padding:9px;background:var(--line)}.page small{display:block;color:var(--dim);font-size:13px;margin:0 3px 6px}
+.page div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.t{height:34px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.t.live{background:linear-gradient(180deg,color-mix(in srgb,var(--fill) 78%,#fff),var(--fill));color:#fff;box-shadow:inset 1px 1px .5px rgba(255,255,255,.65)}.t.dead{background:color-mix(in srgb,var(--hotf) 24%,transparent);color:var(--hot);text-decoration:line-through}.t.free{border:1.5px dashed color-mix(in srgb,var(--dim) 50%,transparent)}
+.path{list-style:none;padding:0;counter-reset:p;display:grid;gap:8px}.path li{counter-increment:p;padding:10px 14px 10px 50px;position:relative;background:var(--line);border-radius:16px;margin:0}.path li::before{content:counter(p);position:absolute;left:12px;top:10px;width:26px;height:26px;border-radius:13px;display:grid;place-items:center;background:var(--fill);color:#fff;font-weight:650;font-size:14px}
+</style>
+<section class="view stage" id="stage-3">
+<nav class="seg glass" aria-label="Pilih stage"></nav>
+<div class="top"><h1>B-tree, LSM, WAL, dan MVCC</h1><p class="lead">Setelah stage ini perilaku aneh Postgres jadi masuk akal: tabel yang membengkak, UPDATE yang menambah ukuran, dan COMMIT yang menunggu disk.</p></div>
+<div class="sim glass pad"><h2>Isi file tabel, halaman demi halaman</h2>
+<p>Tiap kotak adalah satu versi baris. Biru masih hidup, merah dicoret sudah mati, garis putus-putus kosong dan siap dipakai lagi.</p>
+<div class="row"><button id="hI">INSERT 4</button><button id="hU">UPDATE 4</button><button id="hD">DELETE separuh</button><button class="pri" id="hV">VACUUM</button><button id="hR">REPACK</button></div>
+<div class="heap" id="heap"></div>
+<div class="money"><span>Ukuran file<b id="hS"></b></span><span>Hidup<b id="hL"></b></span><span>Mati<b id="hX"></b></span><span>Kosong<b id="hF"></b></span></div>
+<p id="hM" aria-live="polite" style="margin:12px 0"></p>
+<div class="row"><button id="hO" aria-pressed="false">Transaksi lama: tertutup</button><button id="h0">Mulai ulang</button></div>
+</div>
+<div class="glass pad">
+<section class="n"><h2>Halaman dan heap</h2><div>
+<p>Tabel adalah file berisi halaman 8 kB. Baris disimpan tanpa urutan tertentu, dan alamatnya disebut <code>ctid</code> (nomor halaman, nomor slot). Tiap baris membawa header 23 byte. Nilai yang besar dikompres atau dipindah ke tabel TOAST begitu baris melewati sekitar 2 kB.</p></div></section>
+<section class="n"><h2>MVCC: UPDATE adalah INSERT</h2><div>
+<p>Postgres tidak menimpa baris. Versi baru ditulis di tempat lain, versi lama diberi tanda kedaluwarsa.</p>
+<pre data-c>CREATE TABLE akun (id int PRIMARY KEY, saldo int);
+INSERT INTO akun VALUES (1, 100);
+SELECT ctid, xmin, xmax, * FROM akun;   -- (0,1) | 740 | 0 | 1 | 100
+UPDATE akun SET saldo = 90 WHERE id = 1;
+SELECT ctid, xmin, xmax, * FROM akun;   -- (0,2) | 741 | 0 | 1 |  90</pre>
+<ul><li><b>xmin</b>: transaksi yang membuat versi ini.</li><li><b>xmax</b>: transaksi yang menghapus atau menggantinya.</li><li><b>Snapshot</b>: daftar transaksi mana yang sudah selesai saat query mulai. Tiap query memilih versi yang cocok dengan snapshot-nya, jadi pembaca tidak perlu mengunci.</li></ul>
+<p><b>HOT update:</b> kalau kolom yang berubah tidak ada di index mana pun dan halamannya masih punya ruang, index tidak perlu disentuh. Beri ruang dengan <code>fillfactor = 85</code> pada tabel yang sering di-UPDATE.</p></div></section>
+<section class="n"><h2>Tugas VACUUM</h2><div>
+<ul><li>Menandai ruang bekas baris mati agar bisa dipakai lagi.</li><li>Memperbarui visibility map, supaya Index Only Scan benar-benar tidak menyentuh heap.</li><li>Membekukan (freeze) baris tua untuk mencegah transaction ID wraparound.</li></ul>
+<p>Autovacuum mulai bekerja saat baris mati melewati <code>50 + 20% × jumlah baris</code>. Untuk tabel 10 juta baris itu berarti 2 juta baris mati. Turunkan untuk tabel besar:</p>
+<pre data-c>ALTER TABLE orders SET (autovacuum_vacuum_scale_factor = 0.02);
+
+-- tabel mana yang paling banyak sampahnya?
+SELECT relname, n_live_tup, n_dead_tup, last_autovacuum
+FROM pg_stat_user_tables ORDER BY n_dead_tup DESC LIMIT 10;</pre>
+<div class="trap"><b>Jangan mematikan autovacuum</b> karena dianggap membebani. Buat ia lebih sering jalan dengan porsi kecil, bukan jarang dengan porsi raksasa.</div></div></section>
+<section class="n"><h2>WAL: catat dulu, baru ubah</h2><div>
+<ol class="path"><li>Halaman diubah di memori (<code>shared_buffers</code>) dan menjadi dirty.</li><li>Catatan perubahan masuk ke WAL buffer.</li><li>Saat COMMIT, WAL di-<code>fsync</code> ke disk. Baru setelah itu klien menerima "OK".</li><li>Checkpoint menulis halaman dirty ke file tabel, belakangan dan menyebar.</li><li>Kalau server mati, WAL diputar ulang sejak checkpoint terakhir.</li></ol>
+<p>Menulis WAL itu berurutan, jadi jauh lebih murah daripada menulis banyak halaman acak. WAL yang sama juga dipakai untuk replica dan PITR.</p>
+<p><code>synchronous_commit = off</code> membuat COMMIT tidak menunggu fsync. Risikonya kehilangan sebagian transaksi terakhir, tetapi database tidak rusak. Jangan samakan dengan <code>fsync = off</code>, yang bisa merusak seluruh cluster.</p></div></section>
+<section class="n"><h2>B-tree melawan LSM</h2><div>
+<p>PostgreSQL dan InnoDB memakai B-tree. RocksDB, Cassandra, dan ScyllaDB memakai LSM-tree: tulis ke memori, tumpahkan jadi file terurut, gabungkan di belakang layar.</p>
+<table class="stack"><thead><tr><th>Aspek</th><th>B-tree</th><th>LSM-tree</th></tr></thead><tbody>
+<tr><td>Tulis</td><td>Cari halamannya, ubah di tempat, I/O acak</td><td>Selalu menambah di akhir, I/O berurutan</td></tr>
+<tr><td>Baca satu kunci</td><td>3 sampai 4 halaman, stabil</td><td>Bisa memeriksa beberapa file, dibantu bloom filter</td></tr>
+<tr><td>Rentang</td><td>Sangat baik, daun saling terhubung</td><td>Baik, tetapi harus menggabungkan banyak file</td></tr>
+<tr><td>Biaya tersembunyi</td><td>Page split, bloat</td><td>Compaction memakan CPU dan disk</td></tr>
+<tr><td>Cocok untuk</td><td>OLTP campuran</td><td>Tulis sangat deras: metrik, event, log</td></tr>
+</tbody></table>
+<p><b>Kunci acak itu mahal.</b> UUIDv4 menyebar INSERT ke seluruh B-tree, cache jadi tidak efektif dan page split bertambah. Pakai <code>bigint</code> identity, atau <code>uuidv7()</code> yang urut waktu (bawaan sejak PostgreSQL 18).</p></div></section>
+<section class="n"><h2>Tanya jawab kilat</h2><div class="qq">
+<details><summary>Kenapa count(*) di Postgres terasa lambat?</summary><div><p>Tidak ada satu angka yang benar untuk semua transaksi, jadi tiap baris harus dicek visibilitasnya. Untuk perkiraan cepat pakai <code>reltuples</code> di <code>pg_class</code>. Untuk angka pasti yang sering dibaca, simpan tabel penghitung sendiri.</p></div></details>
+<details><summary>Kenapa rollback di Postgres hampir instan?</summary><div><p>Tidak ada yang perlu dibatalkan. Transaksinya cukup ditandai aborted, dan versi baris buatannya otomatis tidak terlihat. VACUUM membersihkannya nanti.</p></div></details>
+<details><summary>Apa itu transaction ID wraparound?</summary><div><p>Nomor transaksi 32-bit dan berputar. Baris tua harus di-freeze sebelum umurnya mencapai sekitar 2 miliar transaksi. Kalau terlambat, Postgres menolak transaksi tulis baru demi melindungi data. Pantau <code>age(datfrozenxid)</code> di <code>pg_database</code>.</p></div></details>
+<details><summary>Apa saja yang menahan VACUUM?</summary><div><p>Transaksi yang lama terbuka, sesi <code>idle in transaction</code>, replication slot yang tertinggal, prepared transaction yang terlupa, dan replica dengan <code>hot_standby_feedback</code> yang menjalankan query panjang.</p></div></details>
+<details><summary>Kenapa ada full page write di WAL?</summary><div><p>Disk bisa hanya sempat menulis separuh halaman 8 kB saat listrik mati. Maka perubahan pertama tiap halaman setelah checkpoint menyimpan halaman utuh ke WAL. Checkpoint yang terlalu sering membuat WAL membengkak.</p></div></details>
+</div></section>
+</div>
+<div class="end"><button class="mark" data-s="3"></button><a class="btn pri" href="#kasus-3">Kerjakan kasus disk tidak menyusut</a></div>
+</section>
+
+<!-- ═══════════ STAGE 4 ═══════════ -->
+<style>
+.mon{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:14px 0}.mon i{font-style:normal;font-weight:650;font-size:15px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--line);color:var(--dim);transition:background .25s}.mon i.on{background:linear-gradient(180deg,color-mix(in srgb,var(--fill) 78%,#fff),var(--fill));color:#fff;box-shadow:inset 1px 1px .5px rgba(255,255,255,.65)}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:5px;margin:14px 0}.keys i{font-style:normal;font-weight:650;font-size:14px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--line)}.keys i.mv{background:var(--hotf);color:#fff}
+@media(min-width:760px){.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}}
+</style>
+<section class="view stage" id="stage-4">
+<nav class="seg glass" aria-label="Pilih stage"></nav>
+<div class="top"><h1>Replica, partisi, dan sharding</h1><p class="lead">Setelah stage ini kamu bisa memilih cara menambah kapasitas yang paling murah, dan tahu harga yang dibayar tiap pilihan.</p></div>
+<div class="two">
+<div class="sim glass pad"><h2>Partisi mana yang dibaca?</h2><p>Tabel <code>pageviews</code> dibagi per bulan. Pilih filternya.</p>
+<div class="row" id="pf" role="group" aria-label="Filter"></div><div class="mon" id="mon"></div><p id="pfO" aria-live="polite" style="margin:0"></p></div>
+<div class="sim glass pad"><h2>Menambah satu shard</h2><p>Tiap kotak adalah satu tenant, angkanya nomor shard. Merah berarti datanya harus pindah.</p>
+<div class="row"><button id="skM" aria-pressed="true">hash % jumlah shard</button><button id="skS" aria-pressed="false">Slot virtual</button></div><div class="keys" id="keys"></div>
+<p id="skO" aria-live="polite"></p><div class="row"><button class="pri" id="skA">Tambah shard</button><button id="sk0">Kembali ke 3</button></div></div>
+</div>
+<div class="glass pad">
+<section class="n"><h2>Urutan menaikkan kapasitas</h2><div>
+<p>Kerjakan dari yang paling murah dan paling mudah dibatalkan:</p>
+<ol class="path"><li>Perbaiki query dan index. Sering kali cukup sampai sini.</li><li>Connection pooling dengan PgBouncer. Ratusan koneksi langsung membebani server walau kebanyakan diam.</li><li>Cache untuk data yang jarang berubah.</li><li>Mesin lebih besar. Satu server modern sanggup melayani beban yang mengejutkan.</li><li>Read replica untuk beban baca.</li><li>Partisi untuk tabel yang datanya menua.</li><li>Sharding, ketika beban <b>tulis</b> atau ukuran data benar-benar melewati satu mesin.</li></ol></div></section>
+<section class="n"><h2>Dua jenis replikasi</h2><div>
+<table class="stack"><thead><tr><th>Aspek</th><th>Physical (streaming)</th><th>Logical</th></tr></thead><tbody>
+<tr><td>Yang dikirim</td><td>WAL mentah, byte demi byte</td><td>Perubahan per baris</td></tr>
+<tr><td>Cakupan</td><td>Seluruh cluster</td><td>Tabel pilihan</td></tr>
+<tr><td>Versi mayor</td><td>Harus sama</td><td>Boleh berbeda</td></tr>
+<tr><td>Tujuan bisa ditulis</td><td>Tidak</td><td>Ya</td></tr>
+<tr><td>Dipakai untuk</td><td>Failover, read replica</td><td>Upgrade mayor, memindah sebagian data, CDC</td></tr>
+</tbody></table>
+<div class="trap"><b>DDL tidak ikut</b> di logical replication. Jalankan perubahan skema di kedua sisi, sisi penerima lebih dulu saat menambah kolom.</div></div></section>
+<section class="n"><h2>Lag dan "komentarku hilang"</h2><div>
+<p>Replikasi default bersifat asinkron. User menulis di primary, halaman berikutnya dibaca dari replica yang belum sampai, dan tulisannya seolah hilang.</p>
+<ul><li>Arahkan pembacaan user itu ke primary selama beberapa detik setelah ia menulis.</li><li>Atau simpan LSN saat menulis, lalu tunggu replica mencapainya.</li><li>Atau pakai <code>synchronous_commit = remote_apply</code>, dengan harga COMMIT yang lebih lambat.</li></ul>
+<pre data-c>-- seberapa tertinggal tiap replica? (jalankan di primary)
+SELECT application_name, state, replay_lag,
+       pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) AS byte_tertinggal
+FROM pg_stat_replication;</pre>
+<div class="new"><b>PostgreSQL 19</b> punya perintahnya: jalankan <code>WAIT FOR LSN '0/306EE20' WITH (TIMEOUT '500ms');</code> di replica sebelum membaca.</div></div></section>
+<section class="n"><h2>Failover tanpa dua primary</h2><div>
+<p><code>pg_promote()</code> hanya mengubah replica jadi primary. Bagian yang sulit adalah memastikan primary lama tidak lagi menerima tulisan (fencing). Dua primary yang sama-sama menulis disebut <b>split brain</b>, dan datanya sulit digabung kembali.</p>
+<p>Di produksi pakai pengelola yang punya konsensus, misalnya Patroni, atau layanan terkelola. Primary lama dikembalikan sebagai replica lewat <code>pg_rewind</code>.</p>
+<div class="trap"><b>Replication slot yang ditinggalkan</b> menahan WAL selamanya sampai disk penuh. Pasang <code>max_slot_wal_keep_size</code> dan alarm.</div></div></section>
+<section class="n"><h2>Partisi</h2><div>
+<p>Partisi memecah satu tabel logis jadi beberapa tabel fisik di server yang sama. Manfaat utamanya bukan query lebih cepat, melainkan <b>membuang data lama secara instan</b> dan VACUUM per potongan kecil.</p>
+<ul><li><b>RANGE</b> untuk waktu, <b>LIST</b> untuk kategori seperti negara, <b>HASH</b> untuk membagi rata.</li><li>Kunci partisi wajib ikut di setiap PRIMARY KEY dan UNIQUE.</li><li>Pruning butuh filter langsung pada kolom kuncinya, tanpa fungsi pembungkus.</li><li>Layak dipertimbangkan saat tabel lebih besar dari RAM server, atau saat ada aturan retensi.</li></ul></div></section>
+<section class="n"><h2>Sharding</h2><div>
+<p>Sharding membagi data ke beberapa server. Kapasitas tulis bertambah, tetapi banyak hal yang tadinya gratis jadi pekerjaanmu.</p>
+<table class="stack"><thead><tr><th>Yang berubah</th><th>Akibatnya</th></tr></thead><tbody>
+<tr><td>JOIN antar shard</td><td>Lambat atau tidak bisa. Simpan data yang sering digabung di shard yang sama.</td></tr>
+<tr><td>Transaksi antar shard</td><td>Butuh two-phase commit atau pola saga</td></tr>
+<tr><td>UNIQUE global</td><td>Hanya berlaku kalau shard key ikut di dalamnya</td></tr>
+<tr><td>Tenant raksasa</td><td>Satu shard kepanasan. Siapkan cara memindahkan tenant sendirian.</td></tr>
+<tr><td>Backup dan migrasi</td><td>Dikalikan jumlah shard, dan harus konsisten</td></tr>
+</tbody></table>
+<p><b>Shard key yang baik</b> muncul di hampir semua query, nilainya banyak, dan bebannya merata. Untuk SaaS biasanya <code>tenant_id</code>. Untuk Postgres, lihat Citus sebelum membangun router sendiri.</p></div></section>
+<section class="n"><h2>Tanya jawab kilat</h2><div class="qq">
+<details><summary>Apakah replica bisa menggantikan backup?</summary><div><p>Tidak. <code>DROP TABLE</code> di primary tiba di replica dalam milidetik. Replica melindungi dari mesin mati, backup melindungi dari kesalahan manusia.</p></div></details>
+<details><summary>Query panjang di replica dibatalkan, kenapa?</summary><div><p>Primary sudah membersihkan baris yang masih dibaca replica, dan replay harus lanjut. Naikkan <code>max_standby_streaming_delay</code> di replica khusus laporan, atau nyalakan <code>hot_standby_feedback</code> dengan risiko bloat di primary.</p></div></details>
+<details><summary>Apa risiko synchronous replication?</summary><div><p>Kalau satu-satunya replica sinkron mati, semua COMMIT di primary menunggu. Pakai minimal dua kandidat: <code>synchronous_standby_names = 'ANY 1 (r1, r2)'</code>.</p></div></details>
+<details><summary>Kenapa hash % N buruk untuk sharding?</summary><div><p>Mengubah N mengubah tujuan hampir semua kunci. Dari 3 ke 4 shard, sekitar 75% data pindah. Dengan slot virtual tetap (misalnya 1.024 slot), hanya sekitar seperempat slot yang dipindah.</p></div></details>
+<details><summary>Apa yang tidak jalan di PgBouncer mode transaction?</summary><div><p>Apa pun yang menempel ke sesi: <code>SET</code> biasa, advisory lock tingkat sesi, <code>LISTEN</code>, dan temporary table lintas transaksi. Pakai <code>SET LOCAL</code> di dalam transaksi. Prepared statement tingkat protokol didukung sejak PgBouncer 1.21.</p></div></details>
+</div></section>
+</div>
+<div class="end"><button class="mark" data-s="4"></button><a class="btn pri" href="#kasus-4">Kerjakan kasus partisi per bulan</a></div>
+</section>
+
+<!-- ═══════════ STAGE 5 ═══════════ -->
+<style>
+.tl{position:relative;height:92px;margin:8px 21px 0}.tl .bar{position:absolute;left:0;right:0;top:40px;height:12px;border-radius:6px;background:var(--line)}.tl .got{position:absolute;top:40px;height:12px;border-radius:6px;background:var(--fill)}.tl span{position:absolute;top:0;transform:translateX(-50%);font-size:13px;line-height:1.25;text-align:center;white-space:nowrap}.tl span::after{content:"";position:absolute;left:50%;top:36px;width:2px;height:22px;background:currentColor}.tl .dr{color:var(--hot);font-weight:650}.tl .h{top:66px;color:var(--dim)}.tl .h::after{content:none}
+.lq{display:grid;grid-template-columns:92px minmax(0,1fr);gap:7px 10px;margin:14px 0;font-size:14px;align-items:center}.lq div{position:relative;height:28px;border-radius:9px;background:var(--line);overflow:hidden}.lq i{position:absolute;top:0;bottom:0;border-radius:8px;min-width:5px}.lq .r{background:var(--fill)}.lq .w{background:repeating-linear-gradient(115deg,var(--hotf) 0 6px,color-mix(in srgb,var(--hotf) 45%,transparent) 6px 12px)}.lq .d{background:var(--dim)}
+</style>
+<section class="view stage" id="stage-5">
+<nav class="seg glass" aria-label="Pilih stage"></nav>
+<div class="top"><h1>Backup, PITR, dan migrasi live</h1><p class="lead">Setelah stage ini kamu bisa mengembalikan database ke detik tertentu, dan mengubah skema tanpa membangunkan orang jam tiga pagi.</p></div>
+<div class="two">
+<div class="sim glass pad"><h2>Mundur ke detik sebelum bencana</h2><p>Base backup jam 02.00. Jam 14.32 seseorang menjalankan <code>DROP TABLE invoices</code>. Geser <code>recovery_target_time</code>.</p>
+<div class="tl" id="tl"></div><label for="pit" class="small dim">Target waktu</label><input type="range" id="pit" min="0" max="1080" value="1005" step="1"><p id="pitO" aria-live="polite" class="out" style="margin:0"></p><p class="small dim" style="margin:8px 0 0">Jumlah baris adalah contoh.</p></div>
+<div class="sim glass pad"><h2>Antrean di belakang ALTER TABLE</h2><p>Laporan 4 detik sedang jalan saat kamu menjalankan DDL. Biru berjalan, merah menunggu.</p>
+<div class="row"><button id="lq0" aria-pressed="true">Tanpa lock_timeout</button><button id="lq1" aria-pressed="false">lock_timeout 300 ms</button></div><div class="lq" id="lq"></div><p id="lqO" aria-live="polite" style="margin:0"></p></div>
+</div>
+<div class="glass pad">
+<section class="n"><h2>Mulai dari dua angka</h2><div>
+<ul><li><b>RPO</b>: berapa menit data yang boleh hilang?</li><li><b>RTO</b>: berapa lama boleh mati?</li></ul>
+<table class="stack"><thead><tr><th>Cara</th><th>Kehilangan data</th><th>Catatan</th></tr></thead><tbody>
+<tr><td><code>pg_dump</code> harian</td><td>Sampai 24 jam</td><td>Fleksibel, beda versi bisa. Restore lambat untuk data besar.</td></tr>
+<tr><td>Base backup saja</td><td>Sejak backup terakhir</td><td>Seluruh cluster, versi mayor harus sama</td></tr>
+<tr><td>Base backup + arsip WAL (PITR)</td><td>Detik sampai menit</td><td>Standar produksi</td></tr>
+<tr><td>PITR + replica sinkron</td><td>Nyaris nol</td><td>Melindungi dari mesin mati sekaligus salah ketik</td></tr>
+</tbody></table></div></section>
+<section class="n"><h2>PITR dari nol</h2><div>
+<p>PITR = salinan fisik + semua WAL sesudahnya. Restore salinannya, lalu putar WAL sampai waktu yang kamu mau.</p>
+<pre data-c="sh"># postgresql.conf di primary
+#   archive_mode = on
+#   archive_command = 'test ! -f /arsip/%f &amp;&amp; cp %p /arsip/%f'
+
+pg_basebackup -h primary -U replicator -D /backup/base -X stream -c fast
+
+# saat bencana: restore ke server BARU, jangan menimpa yang lama
+cp -R /backup/base /var/lib/pg_restore
+cat >> /var/lib/pg_restore/postgresql.conf &lt;&lt;'EOF'
+restore_command = 'cp /arsip/%f %p'
+recovery_target_time = '2026-12-28 14:31:50+07'
+recovery_target_action = 'promote'
+EOF
+touch /var/lib/pg_restore/recovery.signal
+pg_ctl -D /var/lib/pg_restore start</pre>
+<p><code>cp</code> cukup untuk belajar. Di produksi pakai alat khusus seperti Barman, WAL-G, atau pgBackRest: ada kompresi, retensi, enkripsi, dan kirim ke object storage. pgBackRest sempat dihentikan pada April 2026 lalu dilanjutkan dengan dukungan sponsor baru, jadi cek status proyeknya sebelum memilih.</p></div></section>
+<section class="n"><h2>Aturan backup</h2><div>
+<ul><li>Backup yang belum pernah di-restore belum terbukti. Jadwalkan latihan restore dan catat lamanya: itulah RTO aslimu.</li><li>Simpan di akun atau region lain, dengan hak hapus yang dipisah dari server produksi.</li><li>Pasang alarm untuk <code>failed_count</code> di <code>pg_stat_archiver</code>. Arsip WAL yang macet juga memenuhi disk primary.</li><li>Role dan password tidak ikut <code>pg_dump</code>. Tambahkan <code>pg_dumpall --globals-only</code>.</li><li>Sejak PostgreSQL 17 ada incremental backup: <code>pg_basebackup --incremental</code>, digabung lagi dengan <code>pg_combinebackup</code>.</li></ul></div></section>
+<section class="n"><h2>DDL mana yang aman saat ramai?</h2><div>
+<table class="stack"><thead><tr><th>Perubahan</th><th>Cara langsung</th><th>Cara aman</th></tr></thead><tbody>
+<tr><td>Tambah kolom</td><td>Instan, termasuk DEFAULT konstan</td><td>DEFAULT volatile seperti <code>clock_timestamp()</code> menulis ulang tabel: isi bertahap</td></tr>
+<tr><td>Tambah index</td><td>Memblokir tulis</td><td><code>CREATE INDEX CONCURRENTLY</code>, lalu cek index INVALID</td></tr>
+<tr><td>Foreign key</td><td>Scan penuh sambil memblokir tulis</td><td><code>NOT VALID</code>, lalu <code>VALIDATE CONSTRAINT</code> terpisah</td></tr>
+<tr><td>SET NOT NULL</td><td>Scan penuh di bawah ACCESS EXCLUSIVE</td><td>CHECK <code>NOT VALID</code>, VALIDATE, baru SET NOT NULL</td></tr>
+<tr><td>Ubah tipe kolom</td><td>Biasanya menulis ulang tabel</td><td>Kolom baru, tulis ganda, backfill</td></tr>
+<tr><td>Rename kolom</td><td>Instan, tetapi app lama langsung error</td><td>Expand dan contract, atau view</td></tr>
+<tr><td>Hapus kolom</td><td>Instan, ruang tidak kembali</td><td>Hapus dulu dari kode, deploy, baru DROP</td></tr>
+</tbody></table></div></section>
+<section class="n"><h2>Expand, migrate, contract</h2><div>
+<ol class="path"><li><b>Expand.</b> Tambah struktur baru yang tidak mengganggu kode lama.</li><li><b>Tulis ganda.</b> Trigger atau aplikasi mengisi lama dan baru.</li><li><b>Backfill.</b> Isi data lama per batch kecil, commit tiap batch.</li><li><b>Pindah baca.</b> Deploy app yang membaca struktur baru, pantau.</li><li><b>Contract.</b> Setelah tidak ada yang memakai, hapus struktur lama.</li></ol>
+<p>Tiap langkah bisa dideploy sendiri dan dibatalkan sendiri. Itu inti dari migrasi live.</p>
+<pre data-c>-- pagar wajib untuk semua DDL di produksi
+SET lock_timeout = '300ms';
+ALTER TABLE users ADD COLUMN phone_number text;
+-- kalau gagal: tunggu sebentar, ulangi. Jangan naikkan timeout.</pre></div></section>
+<section class="n"><h2>Upgrade versi mayor</h2><div>
+<p><b><code>pg_upgrade --link</code></b> tidak menyalin file data, jadi biasanya hanya beberapa menit mati. Harganya: cluster lama tidak bisa dipakai lagi begitu yang baru dinyalakan. <b>Logical replication</b> menyiapkan server versi baru berdampingan, lalu pindah dalam hitungan detik, dengan pekerjaan persiapan lebih banyak (sequence, DDL, extension).</p></div></section>
+<section class="n"><h2>Tanya jawab kilat</h2><div class="qq">
+<details><summary>recovery_target_time persis di detik DROP, apa hasilnya?</summary><div><p>Secara default target bersifat inklusif, jadi transaksi yang commit tepat di waktu itu ikut diputar. Pilih waktu beberapa saat sebelumnya, atau pakai <code>recovery_target_lsn</code> / <code>recovery_target_xid</code> dengan <code>recovery_target_inclusive = off</code>.</p></div></details>
+<details><summary>CREATE INDEX CONCURRENTLY gagal di tengah jalan, lalu?</summary><div><p>Tersisa index berstatus INVALID yang tetap membebani tulis. Cari lewat <code>pg_index WHERE NOT indisvalid</code>, <code>DROP INDEX CONCURRENTLY</code>, lalu ulangi. Perintah ini tidak bisa dijalankan di dalam blok transaksi.</p></div></details>
+<details><summary>Kenapa backfill harus dicicil?</summary><div><p>Satu UPDATE besar mengunci semua baris sampai selesai, menahan VACUUM, menghasilkan WAL sekaligus sehingga replica tertinggal, dan kalau gagal semuanya hilang.</p></div></details>
+<details><summary>Bagaimana membatalkan migrasi yang sudah jalan?</summary><div><p>Rancang agar rollback berarti "deploy ulang app lama", bukan "jalankan SQL balik". Selama fase contract belum dijalankan, struktur lama masih lengkap.</p></div></details>
+<details><summary>Restore satu tabel saja dari PITR, bisa?</summary><div><p>Tidak langsung, karena PITR bekerja di tingkat cluster. Restore ke server sementara, lalu <code>pg_dump -t invoices</code> dari sana dan masukkan ke produksi.</p></div></details>
+</div></section>
+</div>
+<div class="end"><button class="mark" data-s="5"></button><a class="btn pri" href="#kasus-5">Kerjakan kasus rename kolom</a></div>
+</section>
+<!-- ═══════════ Q&A ═══════════ -->
+<style>
+.case{margin-bottom:18px;scroll-margin-top:20px}.case h2{margin-bottom:8px}.case>textarea{width:100%;min-height:76px;margin:6px 0 10px;padding:12px 14px;border:0;border-radius:18px;font:inherit;line-height:1.45;color:var(--ink);background:var(--line);resize:vertical}
+.case label{font-weight:600;font-size:15px}.ans{border:0!important}.ans>summary{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:22px;background:var(--fill);color:#fff;box-shadow:inset 1px 1px .5px rgba(255,255,255,.6)}.ans>summary::after{content:none}.ans>div{max-width:none;padding:20px 0 0}
+.st{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 12px;margin:0 0 20px}.st>b{width:30px;height:30px;border-radius:15px;display:grid;place-items:center;background:var(--fill);color:#fff;font-size:15px}.st h3{padding-top:3px;margin-bottom:6px}.st>div>:last-child{margin-bottom:0}
+@media(max-width:560px){.st{display:block}.st>b{float:left;margin:0 10px 6px 0}.st h3{min-height:34px}}
+.more{margin-top:8px;padding-top:14px;border-top:1px solid var(--line)}
+.tps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:150px;margin:14px 0 4px}.tps div{display:grid;align-content:end;height:100%;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}.tps i{display:block;border-radius:9px 9px 5px 5px;background:var(--fill);margin-top:3px}.tps .z i{background:var(--hotf)}
+.card{display:grid;gap:14px;align-content:center;min-height:210px;text-align:center;padding:26px clamp(18px,5vw,48px);border-radius:26px;background:var(--line);margin:14px 0}.card h3{font-size:22px;line-height:1.25}.card div{text-align:left;max-width:64ch;margin:auto}.card p{margin:0}
+</style>
+<section class="view" id="qa">
+<div class="top"><h1>Lima kasus, lima jawaban</h1><p class="lead">Tulis tebakanmu dulu, sependek apa pun. Setelah itu baru buka jawabannya dan bandingkan.</p>
+<div class="row"><button id="oa">Buka semua jawaban</button><a class="btn" href="#kilat">Latihan kartu kilat</a></div></div>
+
+<article class="case glass pad" id="kasus-1"><h2>Bagaimana membuat query 10 detik selesai di bawah 50 ms dengan EXPLAIN ANALYZE?</h2>
+<p>Dashboard menampilkan 20 pelanggan platinum di Bandung dengan belanja terbesar. Tabel <code>orders</code> 5 juta baris, <code>customers</code> 30 ribu. Sekali buka butuh belasan detik.</p>
+<pre data-c>SELECT c.id, c.name,
+       (SELECT count(*)     FROM orders o
+         WHERE o.customer_id = c.id AND o.status = 'paid') AS jumlah,
+       (SELECT sum(o.total) FROM orders o
+         WHERE o.customer_id = c.id AND o.status = 'paid') AS belanja
+FROM customers c
+WHERE c.city = 'Bandung' AND c.tier = 'platinum'
+ORDER BY belanja DESC NULLS LAST
+LIMIT 20;</pre>
+<label for="g1">Tebakanmu: bagian mana yang mahal, index apa yang kamu buat?</label><textarea id="g1"></textarea>
+<details class="ans"><summary>Buka jawaban</summary><div>
+<div class="hb"><span>Query asli</span><i class="bad" style="--w:100%"></i><b>12.995 ms</b><span>Ditulis ulang jadi JOIN</span><i style="--w:4.3%"></i><b>558 ms</b><span>JOIN + index</span><i class="win" style="--w:.1%"></i><b>1,6 ms</b></div>
+<div class="st"><b>1</b><div><h3>Ukur, jangan menebak</h3><p>Jalankan <code>EXPLAIN (ANALYZE, BUFFERS)</code>. Potongan hasil aslinya:</p>
+<pre>Limit (actual time=8545.761..12995.175 rows=20 loops=1)
+  Buffers: shared hit=1224675 read=858925
+  SubPlan 2
+    -> Seq Scan on orders o_1
+         (actual time=3.489..277.205 rows=106 <span class="b">loops=30</span>)
+         <span class="b">Rows Removed by Filter: 4999894</span>
+  SubPlan 1
+    -> Seq Scan on orders o
+         (actual time=2.637..233.420 rows=112 <span class="b">loops=20</span>)
+Execution Time: 12995.311 ms</pre>
+<p>Kalikan waktunya: 277 ms × 30 + 233 ms × 20 ≈ 13 detik. Seluruh biaya ada di situ: tabel 5 juta baris dibaca habis 50 kali, dan tiap kali hanya sekitar 100 baris yang dipakai.</p></div></div>
+<div class="st"><b>2</b><div><h3>Baca orders sekali saja</h3><p>Subquery berkorelasi dijalankan ulang untuk tiap pelanggan. JOIN dengan GROUP BY membacanya satu kali. Hasil: 558 ms.</p>
+<pre data-c>SELECT c.id, c.name, count(o.customer_id) AS jumlah, sum(o.total) AS belanja
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'
+WHERE c.city = 'Bandung' AND c.tier = 'platinum'
+GROUP BY c.id, c.name
+ORDER BY belanja DESC NULLS LAST LIMIT 20;</pre></div></div>
+<div class="st"><b>3</b><div><h3>Beri index yang menjawab query sepenuhnya</h3>
+<pre data-c>CREATE INDEX CONCURRENTLY orders_paid_by_customer
+    ON orders (customer_id) INCLUDE (total)
+    WHERE status = 'paid';
+CREATE INDEX CONCURRENTLY customers_city_tier ON customers (city, tier);
+VACUUM ANALYZE orders;</pre>
+<p><b>Partial</b> karena hanya order lunas yang dihitung. <b>INCLUDE (total)</b> supaya heap tidak disentuh. <b>VACUUM</b> supaya visibility map terisi. Plan akhirnya:</p>
+<pre>-> Index Only Scan using orders_paid_by_customer on orders o
+     (actual time=0.007..0.016 rows=106 loops=30)
+     Heap Fetches: 0
+     Buffers: shared hit=170
+Execution Time: 1.635 ms</pre></div></div>
+<div class="trap"><b>Jebakan kecil.</b> Menulis <code>count(o.id)</code> membuat Index Only Scan batal, karena <code>id</code> tidak ada di index. Saat diuji dengan 3 juta baris, plan-nya membaca 2.047 halaman. Dengan <code>count(o.customer_id)</code> pada 5 juta baris hanya 205.</div>
+<div class="more qq"><h3>Pertanyaan lanjutan</h3>
+<details><summary>Dengan index, query aslinya ikut cepat. Masih perlu ditulis ulang?</summary><div><p>Untuk kasus ini tidak wajib: keduanya sama-sama 1,6 ms. Tetapi subquery menghitung dua kali untuk data yang sama, dan memburuk seiring jumlah pelanggan yang cocok. JOIN lebih tahan terhadap pertumbuhan.</p></div></details>
+<details><summary>Kalau index sudah ada tapi tetap lambat?</summary><div><p>Urutan pemeriksaan: perkiraan rows meleset (ANALYZE, extended statistics), sort tumpah ke disk (<code>work_mem</code>), menunggu lock (<code>pg_blocking_pids</code>), bloat, lalu baru jaringan dan aplikasi, misalnya pola N+1 dari ORM.</p></div></details>
+<details><summary>Kenapa Buffers lebih dipercaya daripada waktu?</summary><div><p>Waktu berubah tergantung cache dan beban server. Jumlah halaman yang disentuh hampir selalu sama. Kalau buffers turun dari 2 juta ke 205, perbaikannya nyata di mesin mana pun.</p></div></details></div>
+<pre data-c="sh">python3 pglab.py lab 1        # tonton langkahnya
+python3 pglab.py practice 1   # kerjakan sendiri
+python3 pglab.py check 1</pre>
+</div></details></article>
+
+<article class="case glass pad" id="kasus-2"><h2>Bagaimana mereproduksi bug double-spend, lalu memperbaikinya dengan dua cara?</h2>
+<p>Saldo Sari 100.000. Ia menarik 100.000 dari ATM dan HP pada detik yang sama. Kodenya sudah memakai transaksi, tetapi uang yang keluar 200.000.</p>
+<label for="g2">Tebakanmu: kenapa BEGIN dan COMMIT tidak cukup?</label><textarea id="g2"></textarea>
+<details class="ans"><summary>Buka jawaban</summary><div>
+<div class="st"><b>1</b><div><h3>Reproduksi dulu</h3><p>Buka dua terminal <code>psql</code> dan jalankan bergantian sesuai nomor:</p>
+<pre data-c>-- (1) sesi A
+BEGIN; SELECT balance FROM accounts WHERE id = 1;   -- 100000
+-- (2) sesi B
+BEGIN; SELECT balance FROM accounts WHERE id = 1;   -- 100000 juga!
+-- (3) sesi A: aplikasi menghitung 100000 - 100000 = 0
+UPDATE accounts SET balance = 0 WHERE id = 1; COMMIT;
+-- (4) sesi B: hitungannya memakai saldo yang sudah basi
+UPDATE accounts SET balance = 0 WHERE id = 1; COMMIT;</pre>
+<pre>ATM  BERHASIL tarik 100000
+HP   BERHASIL tarik 100000
+saldo akhir 0, uang keluar <span class="b">200,000</span>, saldo awal 100,000</pre>
+<p>Namanya <b>lost update</b>: baca, putuskan di aplikasi, lalu tulis berdasarkan nilai lama. READ COMMITTED memang mengizinkannya.</p></div></div>
+<div class="st"><b>2</b><div><h3>Cara pertama, pesimis: kunci saat membaca</h3>
+<pre data-c>BEGIN;
+SELECT balance FROM accounts WHERE id = 1 FOR UPDATE;
+-- sesi lain menunggu di baris ini sampai kita COMMIT
+UPDATE accounts SET balance = balance - 100000 WHERE id = 1;
+INSERT INTO ledger (account_id, amount) VALUES (1, -100000);
+COMMIT;</pre>
+<p>Sesi kedua menunggu, lalu membaca saldo 0 dan menolak. Mudah dipahami dan pasti, dengan harga antrean pada rekening yang ramai.</p></div></div>
+<div class="st"><b>3</b><div><h3>Cara kedua, optimis: SERIALIZABLE dengan retry</h3>
+<pre>HP   ERROR:  could not serialize access due to concurrent update
+HP   (ulang) DITOLAK saldo kurang</pre>
+<p>Tidak ada kunci eksplisit. Yang kalah menerima SQLSTATE <code>40001</code>, dan aplikasi mengulang seluruh transaksi. Tanpa kode retry, cara ini hanya memindahkan bug menjadi error 500.</p></div></div>
+<div class="st"><b>4</b><div><h3>Yang paling sederhana: satu UPDATE atomik</h3>
+<pre data-c>UPDATE accounts SET balance = balance - 100000
+WHERE id = 1 AND balance >= 100000
+RETURNING balance;            -- 0 baris berarti saldo kurang
+
+ALTER TABLE accounts ADD CONSTRAINT saldo_tidak_minus CHECK (balance >= 0);</pre>
+<p>Kalau aturannya muat dalam satu baris, pilih ini. CHECK adalah pagar terakhir untuk kode lain yang lupa.</p></div></div>
+<div class="more qq"><h3>Pertanyaan lanjutan</h3>
+<details><summary>User menekan tombol bayar dua kali. Apakah FOR UPDATE menolong?</summary><div><p>Tidak, kalau saldonya cukup untuk dua kali. Itu dua permintaan yang sah di mata database. Pakai <b>idempotency key</b>: aplikasi mengirim ID unik per niat bayar, simpan di kolom <code>UNIQUE</code>, dan <code>INSERT … ON CONFLICT DO NOTHING</code>.</p></div></details>
+<details><summary>Apakah REPEATABLE READ sudah cukup?</summary><div><p>Untuk kasus ini cukup, karena kedua transaksi mengubah baris yang sama. Kalau aturannya melibatkan beberapa baris, misalnya total saldo dua rekening tidak boleh minus, REPEATABLE READ masih kecolongan dan kamu butuh SERIALIZABLE.</p></div></details>
+<details><summary>Kenapa ledger lebih baik daripada kolom saldo saja?</summary><div><p>Ledger hanya ditambah, tidak pernah diubah. Saldo bisa dihitung ulang dan diaudit. Kolom saldo tetap berguna sebagai ringkasan yang dikunci, dan selisih antara keduanya adalah alarm bug.</p></div></details>
+<details><summary>Transfer antar rekening kadang deadlock, kenapa?</summary><div><p>A ke B dan B ke A mengunci dalam urutan terbalik. Kunci kedua baris dengan <code>ORDER BY id FOR UPDATE</code> sebelum mengubah apa pun.</p></div></details></div>
+<pre data-c="sh">python3 pglab.py lab 2
+python3 pglab.py practice 2   # perbaiki fungsi tarik(), diuji 10 koneksi
+python3 pglab.py check 2</pre>
+</div></details></article>
+
+<article class="case glass pad" id="kasus-3"><h2>Sudah menghapus 1 juta baris, kenapa disk tidak menyusut?</h2>
+<p>Tabel <code>events</code> berisi 2 juta baris, 284 MB. Separuhnya dihapus. Ukurannya tetap 284 MB.</p>
+<label for="g3">Tebakanmu: ke mana perginya ruang itu?</label><textarea id="g3"></textarea>
+<details class="ans"><summary>Buka jawaban</summary><div>
+<p><b>Karena DELETE tidak menghapus.</b> Ia hanya menulis <code>xmax</code> pada tiap baris. Baris itu masih mungkin dibutuhkan transaksi lain, jadi isinya dibiarkan di tempat. VACUUM kemudian menandai ruangnya kosong, tetapi untuk dipakai lagi oleh tabel yang sama, bukan dikembalikan ke sistem operasi.</p>
+<table class="stack"><thead><tr><th>Langkah</th><th>Ukuran tabel</th><th>Ukuran index</th><th>Baris hidup</th><th>Baris mati</th><th>Ruang kosong</th></tr></thead><tbody>
+<tr><td>Awal</td><td>284 MB</td><td>43 MB</td><td>2.000.000</td><td>0</td><td>0%</td></tr>
+<tr><td>DELETE 1 juta</td><td>284 MB</td><td>43 MB</td><td>1.000.000</td><td>1.000.000</td><td>0%</td></tr>
+<tr><td>DELETE 500 ribu lagi, lalu VACUUM</td><td>284 MB</td><td>43 MB</td><td>500.000</td><td>0</td><td>73%</td></tr>
+<tr><td>INSERT 500 ribu</td><td>284 MB</td><td>54 MB</td><td>1.000.000</td><td>0</td><td>49%</td></tr>
+<tr><td>Tulis ulang tabel</td><td><b>142 MB</b></td><td><b>21 MB</b></td><td>1.000.000</td><td>0</td><td>0%</td></tr>
+</tbody></table>
+<div class="st"><b>1</b><div><h3>Cek dulu: perlukah dikecilkan?</h3><p>Kalau tabel akan tumbuh lagi, biarkan. Ruang kosong itu dipakai INSERT berikutnya, seperti terlihat di baris keempat: 500 ribu baris masuk dan file tidak bertambah.</p></div></div>
+<div class="st"><b>2</b><div><h3>Pastikan VACUUM tidak tertahan</h3><p>Saat ada transaksi lama yang terbuka, VACUUM melaporkan:</p>
+<pre>tuples: 18 removed, 1000000 remain, <span class="b">500000 are dead but not yet removable</span></pre>
+<pre data-c>-- siapa yang menahan?
+SELECT pid, state, now() - xact_start AS umur, left(query, 50) AS query
+FROM pg_stat_activity
+WHERE backend_xmin IS NOT NULL ORDER BY xact_start;
+
+SELECT slot_name, active, xmin, catalog_xmin FROM pg_replication_slots;
+SELECT gid, prepared FROM pg_prepared_xacts;</pre></div></div>
+<div class="st"><b>3</b><div><h3>Kalau memang harus menyusut, tulis ulang tabelnya</h3>
+<pre data-c>-- PostgreSQL 19: baca dan tulis tetap jalan, butuh primary key
+REPACK (CONCURRENTLY) events;
+
+-- semua versi, tetapi tabel terkunci total selama proses
+VACUUM FULL events;</pre>
+<p>Di versi 18 ke bawah, pakai extension <code>pg_repack</code> untuk versi tanpa kunci panjang. Semua cara ini butuh ruang disk kosong sebesar tabel beserta index-nya, karena salinan baru dibuat dulu. Jangan menunggu disk 95% penuh.</p></div></div>
+<div class="st"><b>4</b><div><h3>Cegah sejak desain</h3><p>Kalau yang dihapus selalu data lama, partisi per bulan lalu <code>DROP</code> partisinya. Ruang kembali saat itu juga, tanpa VACUUM. Itu isi kasus berikutnya.</p></div></div>
+<div class="more qq"><h3>Pertanyaan lanjutan</h3>
+<details><summary>Kadang file menyusut sendiri setelah VACUUM. Kok bisa?</summary><div><p>Kalau halaman-halaman di <b>ujung</b> file kosong seluruhnya, VACUUM memotongnya. Ini terjadi saat yang dihapus adalah baris yang terakhir masuk. Kalau yang dihapus tersebar, tidak ada ujung yang bisa dipotong. Coba di simulasi Stage 3.</p></div></details>
+<details><summary>Apa beda DELETE semua baris dan TRUNCATE?</summary><div><p>TRUNCATE membuang file dan membuat yang baru, jadi ruangnya langsung kembali. Harganya: ACCESS EXCLUSIVE, tidak ada WHERE, dan trigger DELETE per baris tidak jalan.</p></div></details>
+<details><summary>Bagaimana mengukur bloat?</summary><div><p><code>pgstattuple('events')</code> akurat tetapi membaca seluruh tabel. Untuk tabel besar pakai <code>pgstattuple_approx</code>, dan pantau <code>n_dead_tup</code> di <code>pg_stat_user_tables</code> setiap hari.</p></div></details></div>
+<pre data-c="sh">python3 pglab.py lab 3
+python3 pglab.py practice 3
+python3 pglab.py check 3</pre>
+</div></details></article>
+
+<article class="case glass pad" id="kasus-4"><h2>Bagaimana mempartisi tabel per bulan?</h2>
+<p><code>pageviews</code> terus tumbuh. Laporan selalu per bulan, dan data di atas 12 bulan harus dibuang. DELETE bulanan makin lama dan meninggalkan bloat.</p>
+<label for="g4">Tebakanmu: apa yang harus berubah pada PRIMARY KEY?</label><textarea id="g4"></textarea>
+<details class="ans"><summary>Buka jawaban</summary><div>
+<div class="st"><b>1</b><div><h3>Buat induk dan partisinya</h3>
+<pre data-c>CREATE TABLE pageviews_p (
+  id bigint NOT NULL, viewed_at timestamptz NOT NULL,
+  path text NOT NULL, ms int NOT NULL,
+  PRIMARY KEY (id, viewed_at)          -- kunci partisi WAJIB ikut
+) PARTITION BY RANGE (viewed_at);
+
+-- batas bawah inklusif, batas atas eksklusif
+SELECT format('CREATE TABLE pageviews_%s PARTITION OF pageviews_p
+               FOR VALUES FROM (%L) TO (%L)',
+              to_char(m, 'YYYY_MM'), m, m + interval '1 month')
+FROM generate_series(timestamptz '2026-01-01 00:00+00',
+                     '2026-12-01 00:00+00', '1 month') m
+\gexec
+
+CREATE INDEX ON pageviews_p (viewed_at);   -- otomatis ke semua partisi</pre>
+<p>PRIMARY KEY harus memuat <code>viewed_at</code>, karena tiap partisi punya index sendiri dan Postgres tidak punya index yang mencakup semuanya. Tulis batas dengan zona waktu yang jelas supaya tidak bergeser beberapa jam.</p></div></div>
+<div class="st"><b>2</b><div><h3>Buktikan pruning bekerja</h3>
+<pre>EXPLAIN … WHERE viewed_at >= '2026-06-01 00:00+00'
+            AND viewed_at &lt;  '2026-07-01 00:00+00'
+
+Aggregate
+  -> Seq Scan on <span class="b">pageviews_2026_06</span> pageviews_p   (rows=98901)</pre>
+<p>Hanya satu dari 12 partisi yang dibaca. Dengan <code>date_trunc('month', viewed_at) = …</code> hasilnya 12 dari 12, karena planner tidak bisa menebak isi fungsi.</p></div></div>
+<div class="st"><b>3</b><div><h3>Buang data lama dalam sekejap</h3>
+<pre data-c>ALTER TABLE pageviews_p DETACH PARTITION pageviews_2026_01 CONCURRENTLY;
+DROP TABLE pageviews_2026_01;</pre>
+<div class="hb"><span>DELETE 100 ribu baris</span><i class="bad" style="--w:100%"></i><b>48 ms + bloat</b><span>DETACH + DROP</span><i class="win" style="--w:31%"></i><b>15 ms, bersih</b></div>
+<p>Di tabel kecil selisihnya tipis. Bedanya terasa di ratusan juta baris: waktu DELETE ikut membesar, waktu DROP hampir tetap.</p></div></div>
+<div class="st"><b>4</b><div><h3>Pindahkan tabel yang sudah hidup</h3><p>Jangan menyalin semuanya sekaligus. Jadikan tabel lama sebagai satu partisi besar:</p>
+<pre data-c>-- buktikan dulu isinya, tanpa mengunci lama
+ALTER TABLE pageviews ADD CONSTRAINT lama
+  CHECK (viewed_at &lt; '2027-01-01 00:00+00') NOT VALID;
+ALTER TABLE pageviews VALIDATE CONSTRAINT lama;
+CREATE UNIQUE INDEX CONCURRENTLY pageviews_pk2 ON pageviews (id, viewed_at);
+
+BEGIN;  -- singkat, pakai lock_timeout
+ALTER TABLE pageviews RENAME TO pageviews_lama;
+CREATE TABLE pageviews (LIKE pageviews_lama INCLUDING DEFAULTS)
+  PARTITION BY RANGE (viewed_at);
+ALTER TABLE pageviews ATTACH PARTITION pageviews_lama
+  FOR VALUES FROM (MINVALUE) TO ('2027-01-01 00:00+00');  -- CHECK membuat scan dilewati
+CREATE TABLE pageviews_2027_01 PARTITION OF pageviews
+  FOR VALUES FROM ('2027-01-01 00:00+00') TO ('2027-02-01 00:00+00');
+COMMIT;</pre><p>Kalau <code>id</code> memakai <code>GENERATED … AS IDENTITY</code>, jalankan <code>ALTER COLUMN id DROP IDENTITY</code> pada tabel lama sebelum ATTACH (wajib sejak PostgreSQL 17) dan ganti dengan sequence biasa. Index di induk dibuat setelahnya. Uji dulu di salinan data.</p></div></div>
+<div class="trap"><b>Error tengah malam tanggal 1.</b> <code>no partition of relation "pageviews_p" found for row</code> muncul saat partisi bulan baru belum ada. Buat partisi beberapa bulan ke depan lewat <code>pg_partman</code> atau <code>pg_cron</code>, dan pasang alarm.</div>
+<div class="more qq"><h3>Pertanyaan lanjutan</h3>
+<details><summary>Apakah partisi membuat semua query lebih cepat?</summary><div><p>Tidak. Query tanpa filter waktu harus memeriksa semua partisi, sehingga bisa lebih lambat. Mencari <code>id</code> saja berarti 12 pencarian index, bukan satu.</p></div></details>
+<details><summary>Perlukah DEFAULT partition?</summary><div><p>Berguna sebagai jaring pengaman, tetapi menyulitkan: saat menambah partisi baru, Postgres harus memindai DEFAULT untuk memastikan tidak ada baris yang seharusnya pindah. Kalau dipakai, jaga tetap kosong dan beri alarm.</p></div></details>
+<details><summary>Per hari, per minggu, atau per bulan?</summary><div><p>Ikuti aturan retensi dan ukuran. Ribuan partisi memperlambat planning dan memakan memori. Puluhan sampai beberapa ratus partisi masih nyaman.</p></div></details></div>
+<pre data-c="sh">python3 pglab.py lab 4
+python3 pglab.py practice 4
+python3 pglab.py check 4</pre>
+</div></details></article>
+
+<article class="case glass pad" id="kasus-5"><h2>Bagaimana mengganti nama kolom di tabel 10 juta baris saat sedang ramai?</h2>
+<p>Kolom <code>users.phone</code> harus menjadi <code>phone_number</code>. Aplikasi terus membaca dan menulis, dan deploy bergulir membuat versi lama dan baru hidup bersamaan.</p>
+<label for="g5">Tebakanmu: RENAME COLUMN itu instan. Lalu di mana bahayanya?</label><textarea id="g5"></textarea>
+<details class="ans"><summary>Buka jawaban</summary><div>
+<p><b>Ukuran tabel bukan masalahnya.</b> RENAME hanya mengubah katalog, sama cepatnya untuk 10 baris atau 10 juta. Bahayanya ada dua: antrean lock di belakang ALTER, dan aplikasi lama yang masih menyebut nama lama.</p>
+<h3>Yang terjadi kalau langsung di-RENAME</h3>
+<div class="tps" id="tps" role="img" aria-label="Transaksi per detik: 426, 412, 448, lalu 83, 0, 0, kemudian semua koneksi putus"></div>
+<p class="small dim">Transaksi per detik, detik 1 sampai 8, dengan beban 400 tps. ALTER dikirim di detik ke-3 saat laporan 4 detik masih jalan.</p>
+<pre>ERROR:  column "phone" does not exist</pre>
+<div class="st"><b>1</b><div><h3>Cara aman pertama: expand, backfill, contract</h3>
+<pre data-c>SET lock_timeout = '300ms';              -- gagal cepat, lalu ulangi
+BEGIN;
+ALTER TABLE users ADD COLUMN phone_number text;   -- instan
+CREATE FUNCTION users_sync_phone() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW.phone_number := coalesce(NEW.phone_number, NEW.phone);
+    NEW.phone        := coalesce(NEW.phone, NEW.phone_number);
+  ELSIF NEW.phone_number IS DISTINCT FROM OLD.phone_number THEN
+    NEW.phone := NEW.phone_number;       -- ditulis app baru
+  ELSE
+    NEW.phone_number := NEW.phone;       -- ditulis app lama
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER users_sync_phone BEFORE INSERT OR UPDATE ON users
+  FOR EACH ROW EXECUTE FUNCTION users_sync_phone();
+COMMIT;</pre>
+<pre data-c>-- backfill: batch kecil, COMMIT tiap batch
+CREATE PROCEDURE backfill_phone(batch int) LANGUAGE plpgsql AS $$
+DECLARE lo int := 0; hi int;
+BEGIN
+  SELECT max(id) INTO hi FROM users;
+  WHILE lo &lt; hi LOOP
+    UPDATE users SET phone_number = phone
+     WHERE id > lo AND id &lt;= lo + batch
+       AND phone_number IS DISTINCT FROM phone;
+    lo := lo + batch;
+    COMMIT;
+  END LOOP;
+END $$;
+CALL backfill_phone(20000);</pre>
+<p>Hasil di 10 juta baris: selesai 42 detik, app lama 0 error, tps terendah 350 dari 400. Setelah semua app memakai <code>phone_number</code>, hapus trigger dan kolom lama.</p>
+<div class="trap"><b>Biaya tersembunyi.</b> Backfill menulis ulang setiap baris. Tabelnya membengkak dari 679 MB menjadi 1.323 MB. Siapkan ruang disk, dan beri jeda antar batch kalau replica mulai tertinggal.</div></div></div>
+<div class="st"><b>2</b><div><h3>Cara aman kedua: view, tanpa backfill</h3>
+<pre data-c>SET lock_timeout = '300ms';
+BEGIN;
+ALTER TABLE users RENAME TO users_base;
+ALTER TABLE users_base RENAME COLUMN phone TO phone_number;
+CREATE VIEW users AS
+  SELECT id, name, phone_number, phone_number AS phone FROM users_base;
+COMMIT;</pre>
+<p>Satu kolom, dua nama. View sederhana otomatis bisa di-UPDATE, jadi app lama dan baru sama-sama jalan: 0 error saat diuji, tanpa menulis ulang satu baris pun. Setelah app lama mati, hapus view dan kembalikan nama tabel dalam satu transaksi.</p>
+<p>Batasannya: <code>GRANT</code> perlu disalin ke view, INSERT tidak boleh menyebut kedua nama sekaligus, dan ORM yang membaca katalog bisa bingung.</p></div></div>
+<div class="more qq"><h3>Pertanyaan lanjutan</h3>
+<details><summary>Mana yang dipilih?</summary><div><p>Hanya ganti nama: view, karena tanpa backfill. Tipe datanya ikut berubah, atau kolom dipecah: expand dan contract. Alat seperti <code>pgroll</code> menggabungkan keduanya dengan skema berversi.</p></div></details>
+<details><summary>Kenapa tidak pakai kolom generated saja?</summary><div><p>Sejak PostgreSQL 18, <code>ADD COLUMN phone_number text GENERATED ALWAYS AS (phone) VIRTUAL</code> tidak menulis ulang tabel dan cukup untuk app yang hanya membaca. Tetapi kolom generated tidak bisa ditulis, jadi app baru belum bisa sepenuhnya pindah.</p></div></details>
+<details><summary>Pertanyaan yang lebih penting: perlukah di-rename?</summary><div><p>Sering kali tidak. Ganti namanya di lapisan ORM atau view, dan biarkan kolom fisiknya. Migrasi paling aman adalah yang tidak dijalankan.</p></div></details></div>
+<pre data-c="sh">python3 pglab.py lab 5                  # 10 juta baris, butuh sekitar 4 GB disk
+python3 pglab.py lab 5 --rows 1000000   # versi ringan
+python3 pglab.py practice 5
+python3 pglab.py check 5</pre>
+</div></details></article>
+
+<article class="case glass pad" id="kilat"><h2>Kartu kilat</h2><p>25 pertanyaan dari semua stage, diacak. Kartu yang belum kamu kuasai akan muncul lagi.</p>
+<div class="card" id="fc" aria-live="polite"></div>
+<div class="row"><button class="pri" id="fS">Lihat jawaban</button><button id="fY">Sudah paham</button><button id="fN">Ulangi nanti</button></div>
+<p class="small dim out" id="fP" style="margin:14px 0 0"></p></article>
+</section>
+
+<!-- ═══════════ LAB ═══════════ -->
+<style>
+.g2{display:grid;gap:18px;margin-bottom:18px}@media(min-width:900px){.g2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#src{max-height:460px;overflow:auto;font-size:13px}.src{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+</style>
+<section class="view" id="lab">
+<div class="top"><h1>Lab di laptopmu</h1><p class="lead">Satu file Python, tanpa pip install. Ia menyalakan PostgreSQL terpisah, mengisi jutaan baris, merusak sesuatu, lalu menilai perbaikanmu.</p></div>
+<div class="g2">
+<div class="glass pad"><h2>Mulai</h2>
+<p>Butuh Python 3.8 ke atas, ditambah <b>salah satu</b>: Docker, atau PostgreSQL 14 ke atas yang sudah terpasang. Script memilih sendiri mana yang tersedia.</p>
+<pre data-c="sh"># 1. simpan script di bawah sebagai pglab.py
+# 2. nyalakan
+python3 pglab.py up
+# 3. lab pertama
+python3 pglab.py lab 1</pre>
+<p>Belum punya keduanya?</p>
+<pre data-c="sh"># macOS
+brew install postgresql@18
+# Ubuntu / Debian
+sudo apt install postgresql postgresql-contrib
+# Windows: pakai Docker Desktop, atau Ubuntu di WSL</pre></div>
+<div class="glass pad"><h2>Alur latihan</h2>
+<ol class="path"><li><code>lab N</code> demo terpandu. Berhenti di tiap langkah dan bertanya dulu.</li><li><code>practice N</code> menyiapkan kondisi yang rusak.</li><li><code>psql</code> membuka konsol. Perbaiki sendiri.</li><li><code>check N</code> menguji hasilnya, termasuk dengan banyak koneksi sekaligus.</li></ol>
+<table><thead><tr><th>Lab</th><th>Isi</th></tr></thead><tbody>
+<tr><td><code>1</code></td><td>Query 10 detik, 5 juta baris</td></tr><tr><td><code>2</code></td><td>Double-spend dari dua koneksi</td></tr><tr><td><code>3</code></td><td>Bloat dan VACUUM</td></tr><tr><td><code>4</code></td><td>Partisi per bulan</td></tr><tr><td><code>5</code></td><td>Rename kolom di bawah beban pgbench</td></tr>
+<tr><td><code>replica</code></td><td>Streaming replication, lag, failover</td></tr><tr><td><code>shard</code></td><td>Dua shard lewat postgres_fdw</td></tr><tr><td><code>pitr</code></td><td>Backup, DROP TABLE, kembali ke detik sebelumnya</td></tr>
+</tbody></table></div>
+<div class="glass pad"><h2>Perintah lain</h2>
+<pre data-c="sh">python3 pglab.py lab 3 --auto       # tanpa jeda
+python3 pglab.py lab 5 --rows 1000000
+python3 pglab.py up --engine docker --version 18
+python3 pglab.py status    # versi, alamat, ukuran tabel
+python3 pglab.py reset     # kosongkan database lab
+python3 pglab.py down      # matikan, data tetap ada
+python3 pglab.py destroy   # hapus semuanya</pre>
+<p>GUI seperti DBeaver atau TablePlus bisa ikut masuk:</p>
+<pre data-c="sh">postgresql://postgres@127.0.0.1:54329/lab</pre></div>
+<div class="glass pad"><h2>Kalau macet</h2><div class="qq">
+<details><summary>Port 54329 sudah terpakai</summary><div><p>Biasanya sisa lab sebelumnya. Jalankan <code>destroy</code> lalu <code>up</code> lagi. Kalau dipakai program lain, ubah angka <code>MAIN</code> di bagian atas script.</p></div></details>
+<details><summary>"PostgreSQL menolak berjalan sebagai root"</summary><div><p>Itu aturan Postgres. Jalankan sebagai user biasa, atau pakai mode Docker.</p></div></details>
+<details><summary>Disk penuh atau laptop berat</summary><div><p>Pakai <code>--rows</code> yang lebih kecil. Lab 5 penuh butuh sekitar 4 GB sementara. <code>reset</code> mengembalikan ruangnya.</p></div></details>
+<details><summary>Query lab 1 di laptopku cuma 4 detik</summary><div><p>Mesinmu cepat. Coba <code>--rows 10000000</code>. Targetnya tetap sama: di bawah 50 ms.</p></div></details>
+<details><summary>Amankah untuk PostgreSQL yang sudah ada?</summary><div><p>Ya. Lab memakai folder <code>~/.pglab</code> dan port sendiri. Aksesnya tanpa password dan hanya dari komputermu, jadi jangan simpan data asli di sana.</p></div></details>
+</div></div></div>
+<div class="glass pad"><h2>pglab.py</h2><p style="margin:6px 0 0">Baca kodenya juga. Tiap lab adalah satu fungsi pendek berisi SQL yang sama dengan catatan ini.</p>
+<div class="src"><button class="pri" id="sc">Salin script</button><button id="sd" hidden>Unduh pglab.py</button></div>
+<pre id="src" tabindex="0" aria-label="Isi pglab.py"></pre></div>
+<div class="glass pad" style="margin-top:18px"><h2 style="margin-bottom:8px">Bacaan resmi</h2>
+<ul style="margin:0"><li><a href="https://www.postgresql.org/docs/19/using-explain.html">Using EXPLAIN</a></li><li><a href="https://www.postgresql.org/docs/19/transaction-iso.html">Transaction isolation</a> dan <a href="https://www.postgresql.org/docs/19/explicit-locking.html">explicit locking</a></li><li><a href="https://www.postgresql.org/docs/19/routine-vacuuming.html">Routine vacuuming</a> dan <a href="https://www.postgresql.org/docs/19/sql-repack.html">REPACK</a></li><li><a href="https://www.postgresql.org/docs/19/ddl-partitioning.html">Table partitioning</a></li><li><a href="https://www.postgresql.org/docs/19/continuous-archiving.html">Continuous archiving dan PITR</a></li><li><a href="https://www.postgresql.org/docs/19/release-19.html">Catatan rilis PostgreSQL 19</a></li></ul></div>
+</section>
+</main>
+<!-- ═══════════ TAB BAR ═══════════ -->
+<style>
+.tab{position:fixed;z-index:9;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(430px,calc(100vw - 28px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px;border-radius:34px;background:light-dark(rgba(255,255,255,.62),rgba(18,38,58,.6));-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);box-shadow:inset 1.4px 1.4px .6px var(--edge),inset -1.2px -1.2px .6px var(--edge),inset 0 0 14px var(--edge2),0 12px 34px -8px var(--shade)}
+.tab a{position:relative;z-index:1;display:grid;place-items:center;gap:1px;height:56px;border-radius:28px;font-size:13px;font-weight:600;line-height:1.1;color:var(--ink);text-decoration:none;align-content:center;-webkit-tap-highlight-color:transparent}.tab a[aria-current]{color:var(--tint)}
+.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab i{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/4);border-radius:28px;background:light-dark(rgba(255,255,255,.66),rgba(140,190,235,.2));box-shadow:inset 1px 1px .5px var(--edge),inset -1px -1px .5px var(--edge2),0 2px 10px -3px var(--shade);transition:transform .5s cubic-bezier(.3,1.45,.45,1)}
+</style>
+<nav class="tab" id="tab" aria-label="Navigasi utama"><i></i>
+<a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Beranda</a>
+<a href="#stage-1"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.500 6v6c0 1.550 3.360 2.800 7.500 2.800s7.500-1.250 7.500-2.800V6M4.500 12v6c0 1.550 3.360 2.800 7.500 2.800s7.500-1.250 7.500-2.800v-6"/></svg>Stage</a>
+<a href="#qa"><svg viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M10 9.300a2 2 0 1 1 2.600 1.900c-.4.150-.6.400-.6.800"/><path d="M12 14.200v.05"/></svg>Q&amp;A</a>
+<a href="#lab"><svg viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="15" rx="3"/><path d="M7.500 9.500l3 2.500-3 2.500M13 15h3.500"/></svg>Lab</a>
+</nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="lensMap" x="0" y="0" result="m" preserveAspectRatio="none"/><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feDisplacementMap in="b" in2="m" scale="46" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+
+<script type="text/plain" id="py">#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+pglab.py - lab PostgreSQL lokal, pendamping "Catatan PostgreSQL".
+
+Hanya butuh Python 3.8+ dan salah satu dari:
+  * Docker (paling gampang), atau
+  * PostgreSQL 14+ yang sudah terpasang (Homebrew, apt, Postgres.app).
+
+Mulai cepat:
+  python3 pglab.py up             nyalakan lab (otomatis pilih Docker / lokal)
+  python3 pglab.py lab 1          demo terpandu, berhenti di tiap langkah
+  python3 pglab.py practice 1     siapkan soal, kamu yang memperbaiki
+  python3 pglab.py psql           masuk ke database untuk mengerjakan soal
+  python3 pglab.py check 1        nilai jawabanmu
+
+Lab inti  : 1 query lambat | 2 double-spend | 3 bloat | 4 partisi | 5 rename kolom
+Lab bonus : replica | shard | pitr
+
+Opsi: --auto (tanpa jeda)  --rows N (ukuran data)  --engine docker|local
+      --version 19 (tag image Docker)
+
+Lainnya: status | reset | down | destroy
+
+Semua data ada di folder ~/.pglab atau di container "pglab", jadi tidak
+menyentuh PostgreSQL lain di komputermu. Login tanpa password dan hanya
+mendengarkan di 127.0.0.1: jangan dipakai untuk data sungguhan.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+HOME = Path(os.environ.get("PGLAB_HOME", Path.home() / ".pglab"))
+STATE = HOME / "state.json"
+NAME = "pglab"                       # nama container Docker
+MAIN, SRC, DST = 54329, 54331, 54332  # port: lab utama, server mini, replica/hasil restore
+AUTO = False
+
+# ───────────────────────── tampilan ─────────────────────────
+TTY = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+
+
+def c(code, s):
+    return "\033[%sm%s\033[0m" % (code, s) if TTY else str(s)
+
+
+def title(s):
+    print("\n" + c("1;44;97", "  %s  " % s))
+
+
+def step(s):
+    print("\n" + c("1;36", "> " + s))
+
+
+def note(s):
+    print(c("33", "  " + s.replace("\n", "\n  ")))
+
+
+def good(s):
+    print(c("1;32", "  OK  " + s))
+
+
+def bad(s):
+    print(c("1;31", "  XX  " + s))
+
+
+def show_sql(sql):
+    print(c("2;37", "\n".join("  | " + l for l in sql.strip("\n").splitlines())))
+
+
+def ask(q):
+    """Berhenti sebentar supaya kamu menebak dulu sebelum melihat hasil."""
+    print("\n" + c("1;35", "  ? " + q))
+    if not AUTO:
+        try:
+            input(c("2", "    [Enter untuk lanjut] "))
+        except EOFError:
+            print()
+
+
+def die(s):
+    sys.exit(c("1;31", "Gagal: ") + s)
+
+
+# ───────────────────────── engine ─────────────────────────
+class Engine:
+    """Menjalankan program Postgres, langsung atau lewat `docker exec`."""
+
+    def __init__(self, kind, bindir="", version=""):
+        self.kind, self.bindir, self.version = kind, bindir, version
+        self.root = "/tmp/pglab" if kind == "docker" else str(HOME)
+
+    def argv(self, prog, *args):
+        if self.kind == "docker":
+            return ["docker", "exec", "-i", NAME, prog, *map(str, args)]
+        path = str(Path(self.bindir) / prog) if self.bindir else prog
+        return [path, *map(str, args)]
+
+    def run(self, prog, *args, check=True, stdin=None):
+        p = subprocess.run(self.argv(prog, *args), input=stdin, text=True, encoding="utf-8",
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if check and p.returncode:
+            die("%s keluar dengan kode %s\n%s" % (prog, p.returncode, p.stdout))
+        return p
+
+    def sh(self, script, check=True):
+        """Perintah shell di mesin tempat Postgres berjalan."""
+        if self.kind == "docker":
+            argv = ["docker", "exec", "-i", NAME, "sh", "-c", script]
+        else:
+            argv = ["sh", "-c", script]
+        p = subprocess.run(argv, text=True, encoding="utf-8", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if check and p.returncode:
+            die("perintah gagal: %s\n%s" % (script, p.stdout))
+        return p.stdout
+
+    def save(self):
+        HOME.mkdir(parents=True, exist_ok=True)
+        STATE.write_text(json.dumps({"kind": self.kind, "bindir": self.bindir, "version": self.version}))
+
+
+def find_bindir():
+    """Cari folder yang berisi initdb, postgres, psql, dan pgbench."""
+    spots = []
+    if shutil.which("pg_config"):
+        out = subprocess.run(["pg_config", "--bindir"], text=True, encoding="utf-8", stdout=subprocess.PIPE).stdout.strip()
+        spots.append(Path(out))
+    if shutil.which("initdb"):
+        spots.append(Path(shutil.which("initdb")).parent)
+    for pattern in ("usr/lib/postgresql/*/bin", "usr/pgsql-*/bin", "opt/homebrew/opt/postgresql@*/bin",
+                    "usr/local/opt/postgresql@*/bin", "Applications/Postgres.app/Contents/Versions/*/bin"):
+        spots += sorted(Path("/").glob(pattern), reverse=True)
+    for d in spots:
+        if all((d / p).exists() for p in ("initdb", "pg_ctl", "psql", "pgbench")):
+            return str(d)
+    return ""
+
+
+def docker_ready():
+    return bool(shutil.which("docker")) and subprocess.run(
+        ["docker", "info"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def load_engine():
+    if not STATE.exists():
+        die("lab belum menyala. Jalankan dulu: python3 pglab.py up")
+    s = json.loads(STATE.read_text())
+    e = Engine(s["kind"], s["bindir"], s["version"])
+    if e.kind == "docker":
+        subprocess.run(["docker", "start", NAME], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not is_up(e, MAIN):
+        start(e, "main", MAIN)
+    return e
+
+
+# ───────────────────────── server ─────────────────────────
+def is_up(e, port):
+    return e.run("pg_isready", "-q", "-h", "127.0.0.1", "-p", port, check=False).returncode == 0
+
+
+def init(e, name, port, extra=""):
+    d = "%s/%s" % (e.root, name)
+    e.sh("mkdir -p '%s'" % e.root)
+    e.run("initdb", "-D", d, "-U", "postgres", "-A", "trust", "-E", "UTF8", "--locale=C")
+    listen = "*" if e.kind == "docker" else "127.0.0.1"
+    conf = """
+port = %d
+listen_addresses = '%s'
+unix_socket_directories = ''
+shared_buffers = 256MB
+maintenance_work_mem = 256MB
+max_wal_size = 2GB
+random_page_cost = 1.1
+jit = off
+log_lock_waits = on
+%s""" % (port, listen, extra)
+    e.sh("cat >> '%s/postgresql.conf' <<'EOF'\n%s\nEOF" % (d, conf))
+    if e.kind == "docker":
+        # Aman: port container hanya dibuka di 127.0.0.1 komputermu.
+        e.sh("echo 'host all all all trust' >> '%s/pg_hba.conf'" % d)
+
+
+def start(e, name, port):
+    d = "%s/%s" % (e.root, name)
+    p = e.run("pg_ctl", "-D", d, "-l", "%s.log" % d, "-w", "-t", "60", "start", check=False)
+    if p.returncode:
+        die("server %s tidak mau menyala.\n%s\n%s" % (name, p.stdout, e.sh("tail -20 '%s.log'" % d, check=False)))
+
+
+def stop(e, name):
+    d = "%s/%s" % (e.root, name)
+    e.run("pg_ctl", "-D", d, "-m", "immediate", "-w", "stop", check=False)
+
+
+def wipe(e, *names):
+    for n in names:
+        stop(e, n)
+        e.sh("rm -rf '%s/%s' '%s/%s.log'" % (e.root, n, e.root, n))
+
+
+def cmd_up(a):
+    if STATE.exists():
+        e = load_engine()
+        good("lab sudah menyala (%s)" % e.kind)
+        return cmd_status(a)
+    kind = a.engine or ("docker" if docker_ready() else "local")
+    if kind == "docker":
+        if not docker_ready():
+            die("Docker belum jalan. Buka Docker Desktop dulu, atau pakai --engine local.")
+        image = "postgres:%s" % a.version
+        step("Menyalakan container %s dari image %s" % (NAME, image))
+        subprocess.run(["docker", "rm", "-f", NAME], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ports = []
+        for p in (MAIN, SRC, DST):
+            ports += ["-p", "127.0.0.1:%d:%d" % (p, p)]
+        r = subprocess.run(["docker", "run", "-d", "--init", "--name", NAME, "--user", "postgres",
+                            "--shm-size", "512m", *ports, "--entrypoint", "sleep", image, "infinity"])
+        if r.returncode:
+            die("docker run gagal. Cek koneksi internet atau nama image %s." % image)
+        e = Engine("docker", "", a.version)
+    else:
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            die("PostgreSQL menolak berjalan sebagai root. Jalankan sebagai user biasa.")
+        b = find_bindir()
+        if not b:
+            die("PostgreSQL tidak ditemukan. Pasang salah satu:\n"
+                "  - Docker Desktop, lalu: python3 pglab.py up\n"
+                "  - macOS : brew install postgresql@18\n"
+                "  - Ubuntu: sudo apt install postgresql postgresql-contrib")
+        e = Engine("local", b)
+    step("Membuat cluster dan database 'lab'")
+    e.sh("rm -rf '%s/main'" % e.root)
+    init(e, "main", MAIN)
+    start(e, "main", MAIN)
+    e.save()
+    psql(e, "CREATE DATABASE lab", db="postgres")
+    good("siap. Port %d, user postgres, database lab" % MAIN)
+    note("Lanjut: python3 pglab.py lab 1")
+
+
+def cmd_status(a):
+    e = load_engine()
+    print("  engine :", e.kind, e.bindir or "")
+    print("  versi  :", val(e, "SHOW server_version"))
+    print("  alamat : postgresql://postgres@127.0.0.1:%d/lab" % MAIN)
+    print(psql(e, "SELECT relname AS tabel, pg_size_pretty(pg_total_relation_size(oid)) AS ukuran "
+                  "FROM pg_class WHERE relkind IN ('r','p') AND NOT relispartition AND relnamespace='public'::regnamespace "
+                  "ORDER BY pg_total_relation_size(oid) DESC"))
+
+
+def cmd_down(a):
+    e = load_engine()
+    for n in ("main", "mini", "replica", "restore"):
+        stop(e, n)
+    if e.kind == "docker":
+        subprocess.run(["docker", "stop", NAME], stdout=subprocess.DEVNULL)
+    good("lab dimatikan, data tetap ada. Nyalakan lagi: python3 pglab.py up")
+
+
+def cmd_reset(a):
+    e = load_engine()
+    wipe(e, "mini", "replica", "restore", "archive", "base")
+    psql(e, "DROP DATABASE IF EXISTS lab WITH (FORCE)", db="postgres")
+    psql(e, "CREATE DATABASE lab", db="postgres")
+    good("database lab kosong lagi")
+
+
+def cmd_destroy(a):
+    if not STATE.exists():
+        return good("tidak ada yang perlu dihapus")
+    if not AUTO and input("Hapus semua data lab? ketik 'ya': ").strip().lower() != "ya":
+        return
+    s = json.loads(STATE.read_text())
+    e = Engine(s["kind"], s["bindir"], s["version"])
+    if e.kind == "docker":
+        subprocess.run(["docker", "rm", "-f", "-v", NAME], stdout=subprocess.DEVNULL)
+    else:
+        wipe(e, "main", "mini", "replica", "restore", "archive", "base")
+    STATE.unlink()
+    good("lab dihapus")
+
+
+# ───────────────────────── psql helper ─────────────────────────
+def psql_argv(e, db="lab", port=MAIN, *extra):
+    return e.argv("psql", "-X", "-h", "127.0.0.1", "-p", port, "-U", "postgres", "-d", db, *extra)
+
+
+def psql(e, sql, db="lab", port=MAIN, check=True, flags=()):
+    p = subprocess.run(psql_argv(e, db, port, "-q", "-v", "ON_ERROR_STOP=1", "-P", "pager=off", *flags),
+                       input=sql, text=True, encoding="utf-8", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    out = re.sub(r"^psql:<stdin>:\d+: ", "", p.stdout, flags=re.M).rstrip()
+    if check and p.returncode:
+        die("SQL error\n" + out)
+    return out
+
+
+def val(e, sql, **kw):
+    return psql(e, sql, flags=("-At",), **kw).strip()
+
+
+def run(e, sql, **kw):
+    """Tampilkan SQL, jalankan, tampilkan hasil, kembalikan lamanya (ms)."""
+    show_sql(sql)
+    t = time.time()
+    out = psql(e, sql, **kw)
+    ms = (time.time() - t) * 1000
+    if out:
+        print("\n".join("  " + l for l in out.splitlines()))
+    print(c("2", "  (%.0f ms)" % ms))
+    return ms
+
+
+def explain(e, sql, opts="ANALYZE, BUFFERS", quiet=False, setup=""):
+    """EXPLAIN ANALYZE; mengembalikan Execution Time dalam ms."""
+    out = psql(e, "%s\nEXPLAIN (%s) %s" % (setup, opts, sql))
+    lines = [l.strip("\n") for l in out.splitlines()[2:] if not re.match(r"^\(\d+ rows?\)", l)]
+    m = re.search(r"Execution Time: ([\d.]+) ms", out)
+    ms = float(m.group(1)) if m else 0.0
+    if not quiet:
+        for l in lines:
+            hot = re.search(r"Seq Scan|Sort Method: external|Rows Removed|loops=[1-9]\d{1,}", l)
+            print("  " + (c("31", l) if hot else l))
+        print(c("1;37", "  => %s ms" % format(ms, ",.1f")))
+    return ms
+
+
+class Session(threading.Thread):
+    """Satu koneksi psql di latar belakang, untuk mensimulasikan user lain."""
+
+    def __init__(self, e, sql, db="lab", port=MAIN):
+        super().__init__(daemon=True)
+        self.e, self.sql, self.db, self.port, self.out = e, sql, db, port, ""
+        self.start()
+
+    def run(self):
+        self.out = psql(self.e, self.sql, db=self.db, port=self.port, check=False, flags=("-At",))
+
+
+def size(e, table):
+    return val(e, "SELECT pg_size_pretty(pg_table_size('%s'))" % table)
+
+
+def has_table(e, t):
+    return val(e, "SELECT to_regclass('%s') IS NOT NULL" % t) == "t"
+
+
+def major(e, **kw):
+    return int(val(e, "SHOW server_version_num", **kw)) // 10000
+
+
+# ═════════════════════════ LAB 1: query 10 detik ═════════════════════════
+Q1 = """SELECT c.id, c.name,
+       (SELECT count(*)     FROM orders o
+         WHERE o.customer_id = c.id AND o.status = 'paid') AS jumlah,
+       (SELECT sum(o.total) FROM orders o
+         WHERE o.customer_id = c.id AND o.status = 'paid') AS belanja
+FROM customers c
+WHERE c.city = 'Bandung' AND c.tier = 'platinum'
+ORDER BY belanja DESC NULLS LAST
+LIMIT 20;"""
+
+Q1_JOIN = """SELECT c.id, c.name, count(o.customer_id) AS jumlah, sum(o.total) AS belanja
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'
+WHERE c.city = 'Bandung' AND c.tier = 'platinum'
+GROUP BY c.id, c.name
+ORDER BY belanja DESC NULLS LAST
+LIMIT 20;"""
+
+Q1_INDEX = """CREATE INDEX orders_paid_by_customer
+    ON orders (customer_id) INCLUDE (total)
+    WHERE status = 'paid';
+CREATE INDEX customers_city_tier ON customers (city, tier);"""
+
+
+def seed1(e, rows):
+    rows = rows or 5_000_000
+    if has_table(e, "orders") and int(val(e, "SELECT reltuples::bigint FROM pg_class WHERE relname='orders'")) >= rows * .9:
+        return
+    step("Mengisi %s baris orders (sekali saja, sekitar 20-60 detik)" % format(rows, ","))
+    psql(e, """
+DROP TABLE IF EXISTS orders, customers;
+SELECT setseed(0.42);
+CREATE TABLE customers (id int PRIMARY KEY, name text NOT NULL, city text NOT NULL, tier text NOT NULL);
+INSERT INTO customers
+SELECT i, 'Pelanggan ' || i,
+       (ARRAY['Jakarta','Bandung','Surabaya','Medan','Makassar','Denpasar','Semarang','Yogyakarta'])[1 + i %% 8],
+       CASE WHEN i %% 1000 < 8 THEN 'platinum' WHEN i %% 10 = 0 THEN 'gold' ELSE 'basic' END
+FROM generate_series(1, 30000) i;
+CREATE TABLE orders (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  customer_id int NOT NULL, status text NOT NULL, total numeric(12,2) NOT NULL,
+  created_at timestamptz NOT NULL);
+INSERT INTO orders (customer_id, status, total, created_at)
+SELECT 1 + (random() * 29999)::int,
+       (ARRAY['paid','paid','paid','pending','cancelled'])[1 + (random() * 4)::int],
+       (10000 + random() * 990000)::numeric(12,2),
+       timestamptz '2026-01-01' + random() * interval '360 days'
+FROM generate_series(1, %d);""" % rows)
+    psql(e, "VACUUM ANALYZE customers; VACUUM ANALYZE orders;")
+
+
+def reset1(e):
+    psql(e, """DO $$ DECLARE r record; BEGIN
+  FOR r IN SELECT indexname FROM pg_indexes WHERE schemaname='public'
+           AND tablename IN ('orders','customers') AND indexname NOT LIKE '%_pkey'
+  LOOP EXECUTE format('DROP INDEX %I', r.indexname); END LOOP; END $$;""")
+
+
+def lab1(e, a):
+    title("Lab 1: query 10 detik jadi di bawah 50 ms")
+    seed1(e, a.rows)
+    reset1(e)
+    step("Query yang dikeluhkan: 20 pelanggan platinum Bandung dengan belanja terbesar")
+    show_sql(Q1)
+    ask("Sebelum dijalankan: bagian mana yang menurutmu paling mahal?")
+    t0 = explain(e, Q1)
+    note("Baca dari node paling dalam. 'Seq Scan on orders' dikali 'loops' itulah biayanya:\n"
+         "tabel orders dibaca habis berkali-kali, dua kali per pelanggan.")
+    ask("Kalau cuma ditulis ulang jadi JOIN tanpa index, berapa kali orders dibaca?")
+    show_sql(Q1_JOIN)
+    t1 = explain(e, Q1_JOIN)
+    note("Satu kali baca saja, bukan puluhan. Tapi masih membaca seluruh tabel.")
+    ask("Kolom apa yang harus masuk index supaya heap tidak perlu disentuh sama sekali?")
+    run(e, Q1_INDEX)
+    psql(e, "VACUUM ANALYZE orders; VACUUM ANALYZE customers;")
+    note("VACUUM memperbarui visibility map. Tanpa itu Index Only Scan tetap mampir ke heap.")
+    explain(e, Q1_JOIN, quiet=True)
+    t2 = explain(e, Q1_JOIN)
+    t3 = explain(e, Q1, quiet=True)
+    title("Ringkasan")
+    for label, t in (("query asli, tanpa index", t0), ("JOIN, tanpa index", t1),
+                     ("JOIN + index", t2), ("query asli + index", t3)):
+        print("  %-28s %12s ms" % (label, format(t, ",.1f")))
+    (good if t2 < 50 else bad)("target < 50 ms: %.1f ms (%.0fx lebih cepat)" % (t2, t0 / max(t2, .01)))
+
+
+def practice1(e, a):
+    seed1(e, a.rows)
+    reset1(e)
+    title("Soal 1")
+    print("  Semua index buatan sudah dihapus. Buat query ini selesai < 50 ms.\n"
+          "  Kamu boleh menambah index. Jangan mengubah data.\n")
+    show_sql(Q1)
+
+
+def check1(e, a):
+    if not has_table(e, "orders"):
+        die("soal belum disiapkan: python3 pglab.py practice 1")
+    t = min(explain(e, Q1, quiet=True) for _ in range(3))
+    (good if t < 50 else bad)("query soal selesai dalam %.1f ms (target < 50 ms)" % t)
+    if t >= 50:
+        note("Petunjuk: EXPLAIN (ANALYZE, BUFFERS) lalu cari Seq Scan dengan loops besar.")
+
+
+# ═════════════════════════ LAB 2: double spend ═════════════════════════
+def seed2(e):
+    psql(e, """
+DROP TABLE IF EXISTS ledger, accounts CASCADE;
+CREATE TABLE accounts (id int PRIMARY KEY, owner text NOT NULL, balance bigint NOT NULL);
+CREATE TABLE ledger (id bigint GENERATED ALWAYS AS IDENTITY, account_id int, amount bigint, who text);
+INSERT INTO accounts VALUES (1, 'Sari', 100000);""")
+
+
+def withdraw_sql(who, begin="BEGIN;", lock=""):
+    # \gset + \if meniru aplikasi: baca saldo, putuskan di kode, lalu tulis balik.
+    return r"""%s
+SELECT balance >= 100000 AS cukup, balance - 100000 AS sisa FROM accounts WHERE id = 1 %s \gset
+\if :cukup
+  SELECT pg_sleep(1) \g /dev/null
+  UPDATE accounts SET balance = :sisa WHERE id = 1;
+  INSERT INTO ledger (account_id, amount, who) VALUES (1, -100000, '%s');
+  COMMIT;
+  \echo BERHASIL tarik 100000
+\else
+  ROLLBACK;
+  \echo DITOLAK saldo kurang
+\endif
+""" % (begin, lock, who)
+
+
+def race2(e, make):
+    psql(e, "UPDATE accounts SET balance = 100000 WHERE id = 1; TRUNCATE ledger;")
+    s = {w: Session(e, make(w)) for w in ("ATM", "HP")}
+    for w, x in s.items():
+        x.join()
+        print("  %-4s %s" % (w, x.out.replace("\n", " | ")))
+    bal = int(val(e, "SELECT balance FROM accounts WHERE id = 1"))
+    out = -int(val(e, "SELECT coalesce(sum(amount), 0) FROM ledger"))
+    print("  saldo akhir %s, uang keluar %s, saldo awal 100,000" % (format(bal, ","), format(out, ",")))
+    (good if bal + out == 100000 else bad)(
+        "uang konsisten" if bal + out == 100000 else "uang keluar melebihi saldo awal: double-spend")
+    return s
+
+
+def lab2(e, a):
+    title("Lab 2: reproduksi double-spend, perbaiki dengan dua cara")
+    seed2(e)
+    step("Bug: baca saldo, cek di aplikasi, tulis saldo baru")
+    show_sql("BEGIN;\nSELECT balance FROM accounts WHERE id = 1;   -- 100000, cukup\n"
+             "-- aplikasi menghitung 100000 - 100000 = 0\nUPDATE accounts SET balance = 0 WHERE id = 1;\n"
+             "INSERT INTO ledger ...;\nCOMMIT;")
+    ask("ATM dan HP menarik 100.000 bersamaan dari saldo 100.000. Apa yang terjadi?")
+    race2(e, lambda w: withdraw_sql(w))
+    note("Keduanya di dalam transaksi, tetapi READ COMMITTED membolehkan dua SELECT membaca\n"
+         "saldo yang sama. Ini disebut lost update.")
+
+    step("Perbaikan A, pesimis: SELECT ... FOR UPDATE")
+    ask("Sesi kedua akan error, menunggu, atau membaca saldo lama?")
+    race2(e, lambda w: withdraw_sql(w, lock="FOR UPDATE"))
+    note("Sesi kedua menunggu kunci baris, lalu membaca saldo terbaru (0) dan menolak.")
+
+    step("Perbaikan B, optimis: SERIALIZABLE + coba lagi")
+    ask("Tanpa kunci eksplisit, apa yang diterima sesi yang kalah?")
+    s = race2(e, lambda w: withdraw_sql(w, begin="BEGIN ISOLATION LEVEL SERIALIZABLE;"))
+    loser = [w for w, x in s.items() if "could not serialize" in x.out]
+    note("Yang kalah menerima SQLSTATE 40001. Aplikasi wajib mengulang SELURUH transaksi:")
+    for w in loser:
+        r = Session(e, withdraw_sql(w, begin="BEGIN ISOLATION LEVEL SERIALIZABLE;"))
+        r.join()
+        print("  %-4s (ulang) %s" % (w, r.out))
+
+    step("Bonus: satu UPDATE atomik, ditambah pagar CHECK")
+    seed2(e)
+    psql(e, "ALTER TABLE accounts ADD CONSTRAINT saldo_tidak_minus CHECK (balance >= 0);")
+    sql = ("UPDATE accounts SET balance = balance - 100000\n"
+           "WHERE id = 1 AND balance >= 100000 RETURNING balance;")
+    run(e, sql)
+    run(e, sql)
+    note("Percobaan kedua mengembalikan 0 baris: artinya tolak. Ini cara paling sederhana\n"
+         "kalau aturannya muat di satu baris. CHECK menjaga kalau ada kode lain yang lupa.")
+
+
+def practice2(e, a):
+    seed2(e)
+    psql(e, """
+CREATE OR REPLACE FUNCTION tarik(p_id int, p_amount bigint) RETURNS boolean
+LANGUAGE plpgsql AS $$
+DECLARE saldo bigint;
+BEGIN
+  SELECT balance INTO saldo FROM accounts WHERE id = p_id;
+  IF saldo < p_amount THEN RETURN false; END IF;
+  PERFORM pg_sleep(0.5);  -- jeda jaringan, jangan dihapus
+  UPDATE accounts SET balance = saldo - p_amount WHERE id = p_id;
+  INSERT INTO ledger (account_id, amount, who) VALUES (p_id, -p_amount, 'app');
+  RETURN true;
+END $$;""")
+    title("Soal 2")
+    print("  Fungsi tarik(id, jumlah) punya bug double-spend. Lihat isinya: \\sf tarik\n"
+          "  Tulis ulang dengan CREATE OR REPLACE FUNCTION supaya aman.\n"
+          "  Penilai memanggilnya dari 10 koneksi sekaligus.")
+
+
+def check2(e, a):
+    if val(e, "SELECT to_regproc('tarik') IS NOT NULL") != "t":
+        die("soal belum disiapkan: python3 pglab.py practice 2")
+    psql(e, "UPDATE accounts SET balance = 100000 WHERE id = 1; TRUNCATE ledger;")
+    ss = [Session(e, "SELECT tarik(1, 30000)") for _ in range(10)]
+    [s.join() for s in ss]
+    bal = int(val(e, "SELECT balance FROM accounts WHERE id = 1"))
+    out = -int(val(e, "SELECT coalesce(sum(amount), 0) FROM ledger"))
+    ok = sum(s.out == "t" for s in ss)
+    print("  10 percobaan x 30,000: %d berhasil, saldo %s, uang keluar %s" % (ok, format(bal, ","), format(out, ",")))
+    passed = bal >= 0 and bal + out == 100000 and ok >= 1 and out == ok * 30000
+    (good if passed else bad)("saldo + uang keluar %s 100,000" % ("=" if bal + out == 100000 else "tidak sama dengan"))
+
+
+# ═════════════════════════ LAB 3: disk tidak menyusut ═════════════════════════
+def seed3(e, rows):
+    rows = rows or 2_000_000
+    step("Membuat tabel events berisi %s baris" % format(rows, ","))
+    psql(e, """
+DROP TABLE IF EXISTS events;
+CREATE TABLE events (id bigint PRIMARY KEY, kind text NOT NULL, payload text NOT NULL)
+  WITH (autovacuum_enabled = off);   -- dimatikan supaya tiap langkah terlihat jelas
+INSERT INTO events SELECT i, 'klik', repeat('x', 100) FROM generate_series(1, %d) i;
+VACUUM ANALYZE events;
+CREATE EXTENSION IF NOT EXISTS pgstattuple;""" % rows)
+    return rows
+
+
+def stat3(e, label):
+    r = val(e, """SELECT pg_size_pretty(pg_relation_size('events')), pg_size_pretty(pg_indexes_size('events')),
+       tuple_count, dead_tuple_count, round(free_percent::numeric) || '%' FROM pgstattuple('events')""").split("|")
+    print("  %-26s tabel %-8s index %-8s hidup %-10s mati %-10s ruang kosong %s" % (
+        label, r[0], r[1], format(int(r[2]), ","), format(int(r[3]), ","), r[4]))
+
+
+def lab3(e, a):
+    title("Lab 3: hapus 1 juta baris, kenapa disk tidak menyusut?")
+    rows = seed3(e, a.rows)
+    stat3(e, "awal")
+    ask("Setelah separuh baris dihapus, ukuran tabel jadi berapa?")
+    run(e, "DELETE FROM events WHERE id % 2 = 0;")
+    stat3(e, "setelah DELETE")
+    note("DELETE hanya menulis xmax di tiap baris. Isinya masih di halaman yang sama (MVCC).")
+
+    step("VACUUM saat ada transaksi lama yang masih terbuka")
+    old = Session(e, "BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT 1; SELECT pg_sleep(4);")
+    time.sleep(.7)
+    note("Sesi lain membuka transaksi REPEATABLE READ dan membiarkannya menggantung 4 detik.")
+    run(e, "DELETE FROM events WHERE id % 4 = 1;")
+    out = psql(e, "VACUUM (VERBOSE) events;")
+    for l in out.split("finished vacuuming")[1].splitlines():
+        if re.search(r"tuples:|removable cutoff", l):
+            print("  " + l.strip())
+    note("'dead but not yet removable': transaksi lama masih mungkin melihat baris itu,\n"
+         "jadi VACUUM tidak boleh membuangnya. Transaksi idle berjam-jam = bloat.")
+    old.join()
+
+    step("VACUUM lagi setelah transaksi lama selesai")
+    ask("Apakah ukuran file turun sekarang?")
+    run(e, "VACUUM events;")
+    stat3(e, "setelah VACUUM")
+    note("Baris mati hilang, tetapi ruangnya dikembalikan ke TABEL, bukan ke sistem operasi.")
+
+    step("Ruang kosong itu dipakai lagi oleh INSERT")
+    run(e, "INSERT INTO events SELECT i, 'baru', repeat('y', 100) FROM generate_series(%d, %d) i;" % (rows + 1, rows + rows // 4))
+    stat3(e, "setelah INSERT")
+
+    step("Benar-benar mengecilkan file: tulis ulang tabelnya")
+    repack = "REPACK (CONCURRENTLY) events;"
+    out = psql(e, repack, check=False) if major(e) >= 19 else "ERROR"
+    if "ERROR" not in out:
+        show_sql(repack)
+        note("REPACK (CONCURRENTLY), baru di PostgreSQL 19: baca dan tulis tetap jalan.")
+    else:
+        if major(e) >= 19:
+            print("  " + out)
+        run(e, "VACUUM FULL events;")
+        note("VACUUM FULL memegang ACCESS EXCLUSIVE: tabel tidak bisa dibaca selama proses.\n"
+             "Di produksi pakai pg_repack, atau REPACK (CONCURRENTLY) mulai PostgreSQL 19.")
+    stat3(e, "setelah tulis ulang")
+
+
+def practice3(e, a):
+    seed3(e, a.rows)
+    psql(e, "DELETE FROM events WHERE id % 2 = 0;")
+    title("Soal 3")
+    stat3(e, "kondisi sekarang")
+    print("\n  Separuh baris sudah dihapus tapi file tetap besar.\n"
+          "  Kecilkan tabel events tanpa kehilangan baris yang tersisa.")
+
+
+def check3(e, a):
+    if not has_table(e, "events"):
+        die("soal belum disiapkan: python3 pglab.py practice 3")
+    stat3(e, "hasil")
+    live, dead, free = val(e, "SELECT tuple_count, dead_tuple_percent, free_percent FROM pgstattuple('events')").split("|")
+    (good if int(live) > 0 and float(dead) < 5 and float(free) < 15 else bad)(
+        "baris mati %s%%, ruang kosong %s%% (target < 5%% dan < 15%%)" % (dead, free))
+
+
+# ═════════════════════════ LAB 4: partisi per bulan ═════════════════════════
+def seed4(e, rows):
+    rows = rows or 1_200_000
+    step("Membuat tabel biasa pageviews, %s baris sepanjang 2026" % format(rows, ","))
+    psql(e, """
+DROP TABLE IF EXISTS pageviews, pageviews_p, pageviews_old CASCADE;
+CREATE TABLE pageviews (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  viewed_at timestamptz NOT NULL, path text NOT NULL, ms int NOT NULL);
+INSERT INTO pageviews (viewed_at, path, ms)
+SELECT timestamptz '2026-01-01 00:00+00' + (i::float8 / %d) * interval '364 days', '/p/' || i %% 500, i %% 900
+FROM generate_series(0, %d) i;
+CREATE INDEX ON pageviews (viewed_at);
+VACUUM ANALYZE pageviews;""" % (rows, rows - 1))
+
+
+PART4 = """CREATE TABLE pageviews_p (
+  id bigint NOT NULL, viewed_at timestamptz NOT NULL, path text NOT NULL, ms int NOT NULL,
+  PRIMARY KEY (id, viewed_at)              -- kunci partisi WAJIB ikut
+) PARTITION BY RANGE (viewed_at);
+
+SELECT format('CREATE TABLE pageviews_%s PARTITION OF pageviews_p FOR VALUES FROM (%L) TO (%L)',
+              to_char(m, 'YYYY_MM'), m, m + interval '1 month')
+FROM generate_series(timestamptz '2026-01-01 00:00+00', '2026-12-01 00:00+00', '1 month') m
+\\gexec
+
+CREATE INDEX ON pageviews_p (viewed_at);
+INSERT INTO pageviews_p SELECT id, viewed_at, path, ms FROM pageviews;
+ANALYZE pageviews_p;"""
+
+Q4 = """SELECT count(*), avg(ms)::int FROM pageviews_p
+WHERE viewed_at >= '2026-06-01 00:00+00' AND viewed_at < '2026-07-01 00:00+00';"""
+
+
+def lab4(e, a):
+    title("Lab 4: partisi tabel per bulan")
+    psql(e, "ALTER DATABASE lab SET timezone = 'UTC'")
+    seed4(e, a.rows)
+    step("Tabel berpartisi: satu induk, 12 anak")
+    run(e, PART4)
+    ask("Query untuk Juni: berapa partisi yang dibaca?")
+    show_sql(Q4)
+    explain(e, Q4, opts="ANALYZE, COSTS OFF")
+    note("Hanya pageviews_2026_06 yang muncul. Itu partition pruning.")
+    ask("Kalau kolomnya dibungkus fungsi, apakah pruning masih jalan?")
+    q = "SELECT count(*) FROM pageviews_p WHERE date_trunc('month', viewed_at) = '2026-06-01 00:00+00';"
+    show_sql(q)
+    out = psql(e, "SET max_parallel_workers_per_gather = 0; EXPLAIN (COSTS OFF) " + q)
+    print("  partisi yang dibaca: %d dari 12" % len(re.findall(r"on pageviews_2026", out)))
+    note("Tulis filter sebagai rentang pada kolom aslinya, sama seperti aturan index.")
+
+    step("Buang data Januari: DELETE di tabel biasa melawan DROP partisi")
+    d1 = run(e, "DELETE FROM pageviews WHERE viewed_at < '2026-02-01 00:00+00';")
+    d2 = run(e, "ALTER TABLE pageviews_p DETACH PARTITION pageviews_2026_01;\nDROP TABLE pageviews_2026_01;")
+    good("DELETE %.0f ms dan meninggalkan bloat, DETACH + DROP %.0f ms dan disk langsung lega" % (d1, d2))
+
+    step("Yang sering bikin kaget: bulan depan belum ada partisinya")
+    print("  " + psql(e, "INSERT INTO pageviews_p VALUES (1, '2027-01-05 00:00+00', '/x', 1);", check=False))
+    note("Buat partisi lebih awal lewat jadwal (pg_cron, pg_partman) dan beri alarm kalau\n"
+         "partisi bulan depan belum ada.")
+
+
+def practice4(e, a):
+    psql(e, "ALTER DATABASE lab SET timezone = 'UTC'")
+    seed4(e, a.rows)
+    title("Soal 4")
+    print("  Buat tabel pageviews_p yang dipartisi RANGE per bulan pada viewed_at,\n"
+          "  lalu salin semua baris dari pageviews. Data ada di Januari sampai Desember 2026 (UTC).\n"
+          "  Penilai mengecek jumlah partisi, jumlah baris, dan pruning untuk bulan Juni.")
+
+
+def check4(e, a):
+    if not has_table(e, "pageviews_p"):
+        die("tabel pageviews_p belum ada")
+    parts = int(val(e, "SELECT count(*) FROM pg_inherits WHERE inhparent = 'pageviews_p'::regclass"))
+    same = val(e, "SELECT (SELECT count(*) FROM pageviews) = (SELECT count(*) FROM pageviews_p)") == "t"
+    plan = psql(e, "SET max_parallel_workers_per_gather = 0; EXPLAIN (COSTS OFF) " + Q4)
+    scans = len(re.findall(r"(?:Seq Scan on|Index (?:Only )?Scan using \S+ on|Bitmap Heap Scan on) ", plan))
+    (good if parts >= 12 else bad)("%d partisi (minimal 12)" % parts)
+    (good if same else bad)("jumlah baris %s dengan tabel asal" % ("sama" if same else "berbeda"))
+    (good if scans == 1 else bad)("query Juni membaca %d partisi (harus 1)" % scans)
+
+
+# ═════════════════════════ LAB 5: rename kolom di bawah beban ═════════════════════════
+class Load:
+    """pgbench di latar belakang. Mencetak tps dan latensi per detik."""
+
+    def __init__(self, e, column, seconds, label, show=True):
+        self.e, self.lines, self.label, self.show = e, [], label, show
+        script = ("\\set id random(1, %s)\n"
+                  "SELECT %s FROM users WHERE id = :id;\n"
+                  "UPDATE users SET %s = '08' || :id WHERE id = :id;\n") % (
+                      val(e, "SELECT max(id) FROM users"), column, column)
+        self.path = "%s/load_%s.sql" % (e.root, column)
+        e.sh("cat > '%s' <<'EOF'\n%sEOF" % (self.path, script))
+        self.p = subprocess.Popen(e.argv("pgbench", "-n", "-h", "127.0.0.1", "-p", MAIN, "-U", "postgres", "-c", 4,
+                                         "-j", 2, "-R", 400, "-T", seconds, "-P", 1, "-f", self.path, "lab"),
+                                  text=True, encoding="utf-8", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.t = threading.Thread(target=self._read, daemon=True)
+        self.t.start()
+
+    def _read(self):
+        for l in self.p.stdout:
+            self.lines.append(l)
+            m = re.match(r"progress: ([\d.]+) s, ([\d.]+) tps, lat ([\d.]+|NaN) ms", l)
+            if m and self.show:
+                tps = float(m.group(2))
+                print("    %-10s %4.0fs %6.0f tps %8s ms  %s" % (
+                    self.label, float(m.group(1)), tps, m.group(3), c("32" if tps > 200 else "31", "#" * int(tps / 16))))
+            elif "ERROR" in l and self.show:
+                print(c("31", "    %-10s %s" % (self.label, l.strip()[-110:])))
+
+    def stop(self):
+        """Hentikan lebih awal. Lewat SQL supaya berlaku juga untuk pgbench di dalam container."""
+        self.final = "".join(self.lines)
+        if self.p.poll() is None:
+            psql(self.e, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'pgbench';")
+        return self.wait()
+
+    def wait(self):
+        self.p.wait()
+        self.t.join()
+        txt = getattr(self, "final", "") or "".join(self.lines)
+        tps = [float(x) for x in re.findall(r"s, ([\d.]+) tps", txt)]
+        lat = [float(x) for x in re.findall(r"lat ([\d.]+) ms", txt)]
+        return {"errors": txt.count("ERROR"), "min_tps": min(tps[:-1] or tps or [0]), "max_lat": max(lat or [0])}
+
+
+def seed5(e, rows):
+    rows = rows or 10_000_000
+    step("Membuat tabel users berisi %s baris (10 juta butuh sekitar 1 menit)" % format(rows, ","))
+    psql(e, """
+DROP VIEW IF EXISTS users;
+DROP TABLE IF EXISTS users_base, users_v CASCADE;
+""", check=False)
+    psql(e, """
+DROP TABLE IF EXISTS users CASCADE;
+CREATE TABLE users (id int PRIMARY KEY, name text NOT NULL, phone text) WITH (fillfactor = 85);
+INSERT INTO users SELECT i, 'User ' || i, '08' || i FROM generate_series(1, %d) i;
+VACUUM ANALYZE users;""" % rows)
+    return rows
+
+
+def with_retry(e, sql, tries=20):
+    """DDL dengan lock_timeout: lebih baik gagal cepat lalu ulang daripada menahan antrean."""
+    for i in range(1, tries + 1):
+        out = psql(e, "SET lock_timeout = '300ms';\n" + sql, check=False)
+        if "ERROR" not in out:
+            good("DDL sukses di percobaan ke-%d" % i)
+            return True
+        if "lock timeout" not in out:
+            die(out)
+        print(c("2", "  percobaan %d: lock timeout, coba lagi" % i))
+        time.sleep(.7)
+    return False
+
+
+def lab5(e, a):
+    title("Lab 5: ganti nama kolom di tabel 10 juta baris saat ramai")
+    rows = seed5(e, a.rows)
+    size5 = size(e, "users")
+    print("  ukuran tabel: %s" % size5)
+
+    step("Cara naif: ALTER TABLE ... RENAME COLUMN, saat ada laporan yang sedang jalan")
+    note("RENAME hanya mengubah katalog, jadi selesai dalam milidetik di tabel sebesar apa pun.\n"
+         "Masalahnya ada dua: antrean kunci, dan aplikasi yang masih memakai nama lama.")
+    ask("Laporan 4 detik memegang ACCESS SHARE. Apa akibatnya untuk query lain?")
+    load = Load(e, "phone", 12, "app lama")
+    time.sleep(2.5)
+    rpt = Session(e, "BEGIN; SELECT count(*) FROM (SELECT 1 FROM users LIMIT 1000) x; SELECT pg_sleep(4); COMMIT;")
+    time.sleep(.7)
+    print(c("1;33", "    >>> ALTER TABLE users RENAME COLUMN phone TO phone_number"))
+    t = time.time()
+    psql(e, "ALTER TABLE users RENAME COLUMN phone TO phone_number;")
+    print(c("1;33", "    >>> ALTER selesai setelah %.1f detik" % (time.time() - t)))
+    r = load.wait()
+    rpt.join()
+    bad("tps terendah %.0f, lalu %d koneksi mati karena kolom lama hilang" % (r["min_tps"], r["errors"]))
+    psql(e, "ALTER TABLE users RENAME COLUMN phone_number TO phone;")
+
+    step("Cara aman 1: expand, backfill, contract")
+    ask("Kenapa kolom baru harus NULL dulu dan tidak langsung diisi dalam satu UPDATE?")
+    print("  app lama terus jalan di latar belakang sampai backfill selesai")
+    load = Load(e, "phone", max(60, rows // 5000), "app lama", show=False)
+    time.sleep(1)
+    rpt = Session(e, "BEGIN; SELECT 1 FROM users LIMIT 1; SELECT pg_sleep(2); COMMIT;")  # laporan lagi
+    time.sleep(.4)
+    print(c("1", "  (1) expand: tambah kolom + trigger tulis ganda"))
+    with_retry(e, """BEGIN;
+ALTER TABLE users ADD COLUMN phone_number text;
+CREATE OR REPLACE FUNCTION users_sync_phone() RETURNS trigger LANGUAGE plpgsql AS $f$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW.phone_number := coalesce(NEW.phone_number, NEW.phone);
+    NEW.phone        := coalesce(NEW.phone, NEW.phone_number);
+  ELSIF NEW.phone_number IS DISTINCT FROM OLD.phone_number THEN
+    NEW.phone := NEW.phone_number;                 -- ditulis app baru
+  ELSE
+    NEW.phone_number := NEW.phone;                 -- ditulis app lama
+  END IF;
+  RETURN NEW;
+END $f$;
+CREATE TRIGGER users_sync_phone BEFORE INSERT OR UPDATE ON users
+  FOR EACH ROW EXECUTE FUNCTION users_sync_phone();
+COMMIT;""")
+    rpt.join()
+    print(c("1", "  (2) backfill per 20.000 baris, commit tiap batch"))
+    t = time.time()
+    psql(e, """
+CREATE OR REPLACE PROCEDURE backfill_phone(batch int) LANGUAGE plpgsql AS $p$
+DECLARE lo int := 0; hi int;
+BEGIN
+  SELECT max(id) INTO hi FROM users;
+  WHILE lo < hi LOOP
+    UPDATE users SET phone_number = phone
+     WHERE id > lo AND id <= lo + batch AND phone_number IS DISTINCT FROM phone;
+    lo := lo + batch;
+    COMMIT;                                       -- lepas kunci baris, VACUUM bisa kerja
+  END LOOP;
+END $p$;
+CALL backfill_phone(20000);""")
+    good("backfill selesai dalam %.0f detik" % (time.time() - t))
+    left = val(e, "SELECT count(*) FROM users WHERE phone_number IS DISTINCT FROM phone")
+    (good if left == "0" else bad)("%s baris belum sinkron" % left)
+    r = load.stop()
+    (good if r["errors"] == 0 else bad)("app lama: %d error selama migrasi, tps terendah %.0f" % (r["errors"], r["min_tps"]))
+    print(c("1", "  (3) deploy app baru: app lama dan app baru jalan bersamaan"))
+    l1, l2 = Load(e, "phone", 5, "app lama", False), Load(e, "phone_number", 5, "app baru", False)
+    r1, r2 = l1.wait(), l2.wait()
+    (good if r1["errors"] + r2["errors"] == 0 else bad)("error app lama %d, app baru %d" % (r1["errors"], r2["errors"]))
+    print(c("1", "  (4) contract: setelah semua app pindah, buang yang lama"))
+    with_retry(e, """BEGIN;
+DROP TRIGGER users_sync_phone ON users;
+DROP FUNCTION users_sync_phone();
+ALTER TABLE users DROP COLUMN phone;
+COMMIT;""")
+    print("  ukuran tabel: %s menjadi %s (backfill meninggalkan bloat, ingat Lab 3)" % (size5, size(e, "users")))
+
+    step("Cara aman 2: view kompatibilitas, tanpa backfill")
+    ask("Bagaimana satu tabel bisa punya dua nama kolom sekaligus tanpa menyalin data?")
+    load = Load(e, "phone_number", 6, "app lama", show=False)
+    time.sleep(1.5)
+    with_retry(e, """BEGIN;
+ALTER TABLE users RENAME TO users_base;
+ALTER TABLE users_base RENAME COLUMN phone_number TO mobile;
+CREATE VIEW users AS SELECT id, name, mobile, mobile AS phone_number FROM users_base;
+COMMIT;""")
+    r = load.wait()
+    l2 = Load(e, "mobile", 3, "app baru", False).wait()
+    (good if r["errors"] + l2["errors"] == 0 else bad)(
+        "phone_number (lama) dan mobile (baru) sama-sama bisa dibaca dan ditulis, %d error" % (r["errors"] + l2["errors"]))
+    note("View sederhana otomatis bisa di-UPDATE. Setelah app lama mati: hapus view, kembalikan\n"
+         "nama tabel, dalam satu transaksi. Alat seperti pgroll mengotomatiskan pola ini.")
+
+
+def practice5(e, a):
+    seed5(e, a.rows or 1_000_000)
+    title("Soal 5")
+    print("  Tabel users dipakai app lama lewat kolom phone. Buat supaya phone_number juga\n"
+          "  bisa dibaca dan ditulis, isinya selalu sama, dan app lama tidak error.\n"
+          "  Penilai menjalankan app lama dan app baru bersamaan selama 5 detik.")
+
+
+def check5(e, a):
+    if val(e, "SELECT to_regclass('users') IS NOT NULL") != "t":
+        die("soal belum disiapkan: python3 pglab.py practice 5")
+    cols = val(e, "SELECT string_agg(attname, ',') FROM pg_attribute WHERE attrelid='users'::regclass AND attname IN ('phone','phone_number') AND NOT attisdropped")
+    if len(cols.split(",")) < 2:
+        return bad("kolom yang tersedia baru: %s" % cols)
+    r1, r2 = Load(e, "phone", 5, "lama", False), Load(e, "phone_number", 5, "baru", False)
+    r1, r2 = r1.wait(), r2.wait()
+    (good if r1["errors"] + r2["errors"] == 0 else bad)("error app lama %d, app baru %d" % (r1["errors"], r2["errors"]))
+    left = val(e, "SELECT count(*) FROM users WHERE phone_number IS DISTINCT FROM phone")
+    (good if left == "0" else bad)("%s baris berbeda isi antara phone dan phone_number" % left)
+
+
+# ═════════════════════════ BONUS: replica, shard, PITR ═════════════════════════
+def mini(e, archive=False):
+    wipe(e, "mini", "replica", "restore", "archive", "base")
+    e.sh("mkdir -p '%s/archive'" % e.root)
+    extra = "wal_level = replica\nmax_wal_senders = 5\nhot_standby = on\nshared_buffers = 64MB\n"
+    if archive:
+        extra += "archive_mode = on\narchive_command = 'test ! -f \"%s/archive/%%f\" && cp \"%%p\" \"%s/archive/%%f\"'\n" % (e.root, e.root)
+    init(e, "mini", SRC, extra)
+    if e.kind == "docker":
+        e.sh("echo 'host replication all all trust' >> '%s/mini/pg_hba.conf'" % e.root)
+    start(e, "mini", SRC)
+    psql(e, "CREATE DATABASE lab", db="postgres", port=SRC)
+
+
+def lab_replica(e, a):
+    title("Lab bonus: replica, lag, dan failover")
+    mini(e)
+    psql(e, "CREATE TABLE posts (id int PRIMARY KEY, body text); INSERT INTO posts VALUES (1, 'halo');", port=SRC)
+    step("Membuat replica dengan pg_basebackup -R")
+    e.run("pg_basebackup", "-h", "127.0.0.1", "-p", SRC, "-U", "postgres", "-D", e.root + "/replica", "-R", "-X", "stream")
+    e.sh("echo 'port = %d' >> '%s/replica/postgresql.conf'" % (DST, e.root))
+    start(e, "replica", DST)
+    time.sleep(1)
+    run(e, "SELECT application_name, state, sync_state, replay_lag FROM pg_stat_replication;", port=SRC)
+    step("Replica hanya bisa dibaca")
+    print("  " + psql(e, "INSERT INTO posts VALUES (9, 'x');", port=DST, check=False))
+    step("Lag: replay dihentikan sementara di replica")
+    psql(e, "SELECT pg_wal_replay_pause();", port=DST)
+    psql(e, "INSERT INTO posts VALUES (2, 'komentar baru');", port=SRC)
+    ask("User menulis komentar di primary lalu refresh dari replica. Apa yang dia lihat?")
+    print("  primary: %s baris, replica: %s baris" % (val(e, "SELECT count(*) FROM posts", port=SRC), val(e, "SELECT count(*) FROM posts", port=DST)))
+    run(e, "SELECT client_addr, pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) AS byte_tertinggal FROM pg_stat_replication;", port=SRC)
+    if major(e) >= 19:
+        lsn = val(e, "SELECT pg_current_wal_lsn()", port=SRC)
+        psql(e, "SELECT pg_wal_replay_resume();", port=DST)
+        run(e, "WAIT FOR LSN '%s' WITH (TIMEOUT '2s');\nSELECT count(*) FROM posts;" % lsn, port=DST)
+        note("PostgreSQL 19: WAIT FOR LSN menunggu sampai tulisanmu tiba di replica.")
+    else:
+        psql(e, "SELECT pg_wal_replay_resume();", port=DST)
+        time.sleep(.5)
+        print("  setelah replay lanjut, replica: %s baris" % val(e, "SELECT count(*) FROM posts", port=DST))
+    step("Failover: primary mati, replica dipromosikan")
+    stop(e, "mini")
+    run(e, "SELECT pg_promote();", port=DST)
+    run(e, "INSERT INTO posts VALUES (3, 'ditulis di primary baru');\nSELECT * FROM posts;", port=DST)
+    note("Primary lama tidak boleh dinyalakan lagi begitu saja: dua primary = split brain.\n"
+         "Pakai pg_rewind atau bangun ulang sebagai replica.")
+    wipe(e, "mini", "replica")
+
+
+def lab_shard(e, a):
+    title("Lab bonus: sharding dengan postgres_fdw + partisi hash")
+    for d in ("shard_a", "shard_b"):
+        psql(e, "DROP DATABASE IF EXISTS %s WITH (FORCE)" % d, db="postgres")
+        psql(e, "CREATE DATABASE %s" % d, db="postgres")
+        psql(e, "CREATE TABLE messages (tenant_id int NOT NULL, id bigint NOT NULL, body text, PRIMARY KEY (tenant_id, id));", db=d)
+    step("Router: tabel induk berpartisi, anaknya foreign table di dua database")
+    port = MAIN
+    run(e, """CREATE EXTENSION IF NOT EXISTS postgres_fdw;
+DROP TABLE IF EXISTS messages CASCADE;
+DROP SERVER IF EXISTS sa CASCADE; DROP SERVER IF EXISTS sb CASCADE;
+CREATE SERVER sa FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host '127.0.0.1', port '%d', dbname 'shard_a');
+CREATE SERVER sb FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host '127.0.0.1', port '%d', dbname 'shard_b');
+CREATE USER MAPPING FOR postgres SERVER sa OPTIONS (user 'postgres');
+CREATE USER MAPPING FOR postgres SERVER sb OPTIONS (user 'postgres');
+CREATE TABLE messages (tenant_id int NOT NULL, id bigint NOT NULL, body text) PARTITION BY HASH (tenant_id);
+CREATE FOREIGN TABLE messages_a PARTITION OF messages FOR VALUES WITH (MODULUS 2, REMAINDER 0) SERVER sa OPTIONS (table_name 'messages');
+CREATE FOREIGN TABLE messages_b PARTITION OF messages FOR VALUES WITH (MODULUS 2, REMAINDER 1) SERVER sb OPTIONS (table_name 'messages');
+INSERT INTO messages SELECT 1 + i %% 100, i, 'pesan ' || i FROM generate_series(1, 20000) i;""" % (port, port))
+    for d in ("shard_a", "shard_b"):
+        print("  %s: %s baris, %s tenant" % (d, *val(e, "SELECT count(*), count(DISTINCT tenant_id) FROM messages", db=d).split("|")))
+    ask("Query dengan tenant_id dan tanpa tenant_id: berapa shard yang dihubungi?")
+    for q in ("SELECT count(*) FROM messages WHERE tenant_id = 7", "SELECT count(*) FROM messages WHERE id = 7"):
+        show_sql(q)
+        out = psql(e, "EXPLAIN (COSTS OFF, VERBOSE) " + q)
+        print("  shard yang dihubungi: %d" % len(set(re.findall(r"messages_[ab]\b", out))))
+    note("Shard key yang bagus membuat hampir semua query kena satu shard saja.")
+
+
+def lab_pitr(e, a):
+    title("Lab bonus: PITR, kembali ke detik sebelum DROP TABLE")
+    mini(e, archive=True)
+    psql(e, "CREATE TABLE invoices (id int PRIMARY KEY, total int); INSERT INTO invoices SELECT i, i * 1000 FROM generate_series(1, 500) i;", port=SRC)
+    step("Base backup, lalu bisnis berjalan seperti biasa")
+    e.run("pg_basebackup", "-h", "127.0.0.1", "-p", SRC, "-U", "postgres", "-D", e.root + "/base", "-X", "stream", "-c", "fast")
+    psql(e, "INSERT INTO invoices SELECT i, i * 1000 FROM generate_series(501, 800) i;", port=SRC)
+    time.sleep(1.2)
+    target = val(e, "SELECT now()", port=SRC)
+    time.sleep(1.2)
+    run(e, "DROP TABLE invoices;", port=SRC)
+    psql(e, "SELECT pg_switch_wal();", port=SRC)
+    time.sleep(1.5)
+    print("  waktu terakhir yang masih sehat: %s" % target)
+    print("  file WAL di arsip: %s" % e.sh("ls '%s/archive' | wc -l" % e.root).strip())
+    ask("Backup berisi 500 baris. Setelah restore ke target, berapa baris yang kembali?")
+    step("Restore ke server baru, jangan menimpa server lama")
+    e.sh("cp -R '%s/base' '%s/restore' && chmod 700 '%s/restore' && touch '%s/restore/recovery.signal'" % ((e.root,) * 4))
+    conf = """port = %d
+archive_mode = off
+restore_command = 'cp "%s/archive/%%f" "%%p"'
+recovery_target_time = '%s'
+recovery_target_action = 'promote'""" % (DST, e.root, target)
+    show_sql(conf)
+    e.sh("cat >> '%s/restore/postgresql.conf' <<'EOF'\n%s\nEOF" % (e.root, conf))
+    start(e, "restore", DST)
+    for _ in range(40):
+        if val(e, "SELECT pg_is_in_recovery()", port=DST) == "f":
+            break
+        time.sleep(.5)
+    n = val(e, "SELECT count(*) FROM invoices", port=DST)
+    (good if n == "800" else bad)("invoices kembali: %s baris (500 dari base backup + 300 dari WAL)" % n)
+    note("Backup yang belum pernah di-restore belum bisa disebut backup. Jadwalkan latihan ini.")
+    wipe(e, "mini", "restore", "base", "archive")
+
+
+# ───────────────────────── perintah ─────────────────────────
+LABS = {"1": lab1, "2": lab2, "3": lab3, "4": lab4, "5": lab5,
+        "replica": lab_replica, "shard": lab_shard, "pitr": lab_pitr}
+PRACTICE = {"1": practice1, "2": practice2, "3": practice3, "4": practice4, "5": practice5}
+CHECK = {"1": check1, "2": check2, "3": check3, "4": check4, "5": check5}
+
+
+def pick(table, key):
+    if key not in table:
+        die("pilih salah satu: " + ", ".join(table))
+    return table[key]
+
+
+def cmd_lab(a):
+    pick(LABS, a.which)(load_engine(), a)
+    if a.which in PRACTICE:
+        note("\nGiliranmu: python3 pglab.py practice %s" % a.which)
+
+
+def cmd_practice(a):
+    pick(PRACTICE, a.which)(load_engine(), a)
+    note("\nKerjakan lewat: python3 pglab.py psql\nLalu nilai    : python3 pglab.py check %s" % a.which)
+
+
+def cmd_check(a):
+    pick(CHECK, a.which)(load_engine(), a)
+
+
+def cmd_psql(a):
+    e = load_engine()
+    argv = psql_argv(e)
+    if e.kind == "docker":
+        argv[argv.index("-i")] = "-it" if sys.stdin.isatty() else "-i"
+    sys.exit(subprocess.call(argv))
+
+
+def main():
+    global AUTO
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("command", choices=["up", "lab", "practice", "check", "psql", "status", "reset", "down", "destroy"])
+    p.add_argument("which", nargs="?", default="")
+    p.add_argument("--auto", action="store_true", help="tanpa jeda")
+    p.add_argument("--rows", type=int, default=0, help="ukuran data")
+    p.add_argument("--engine", choices=["docker", "local"])
+    p.add_argument("--version", default="19", help="tag image Docker, default 19")
+    a = p.parse_args()
+    AUTO = a.auto or not sys.stdin.isatty()
+    try:
+        globals()["cmd_" + a.command](a)
+    except KeyboardInterrupt:
+        print("\nDihentikan. Data lab aman, jalankan lagi kapan saja.")
+
+
+if __name__ == "__main__":
+    main()
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),all=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const nf=n=>Math.round(n).toLocaleString('id-ID');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('pgnotes-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('pgnotes-'+k,JSON.stringify(v))}catch{}}};
+const S=[['Query','SQL, index, query plan','#1f7de8'],['Transaksi','Transaksi, isolation, lock','#1766cf'],['Storage','B-tree, LSM, WAL, MVCC','#2c5f92'],['Skala','Replica, partisi, sharding','#0c7889'],['Operasi','Backup, PITR, migrasi live','#d64b2c']];
+
+/* silinder database di beranda */
+$('discs').innerHTML=S.map((s,i)=>i).reverse().map(i=>{const y=44+i*88,h=62;return `<a href="#stage-${i+1}" class="disc" id="disc-${i+1}" aria-label="Stage ${i+1}: ${S[i][1]}">
+<path d="M30 ${y}V${y+h}A190 34 0 0 0 410 ${y+h}V${y}A190 34 0 0 1 30 ${y}Z" fill="${S[i][2]}" fill-opacity=".93"/>
+<path d="M30 ${y}V${y+h}A190 34 0 0 0 410 ${y+h}V${y}A190 34 0 0 1 30 ${y}Z" fill="url(#side)"/>
+<path d="M33 ${y+h}A187 33 0 0 0 407 ${y+h}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.6"/>
+<ellipse cx="220" cy="${y}" rx="190" ry="34" fill="${S[i][2]}" fill-opacity=".62"/><ellipse cx="220" cy="${y}" rx="190" ry="34" fill="url(#lid)"/><ellipse cx="220" cy="${y}" rx="189" ry="33.200" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.500"/>
+<text x="220" y="${y+54}" font-size="14.500" font-weight="600" fill-opacity=".92">Stage ${i+1}</text><text x="220" y="${y+78}" font-size="20" font-weight="700">${S[i][1]}</text>
+<path class="ok" d="M366 ${y+46}l7 8 14-17" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></a>`}).join('');
+
+/* navigasi */
+all('.seg').forEach(n=>n.innerHTML=S.map((s,i)=>`<a href="#stage-${i+1}"${n.parentNode.id==='stage-'+(i+1)?' aria-current="page"':''}><span>${i+1}</span><span>${s[0]}</span></a>`).join(''));
+let last=store.get('last',1);
+const go=first=>{const id=location.hash.slice(1)||'home',t=$(id)||$('home'),v=t.closest('.view')||$('home');
+ all('.view').forEach(x=>x.classList.toggle('on',x===v));
+ const k=v.id==='home'?0:v.id==='qa'?2:v.id==='lab'?3:1;
+ if(k===1){last=+v.id.slice(6);store.set('last',last)}
+ all('#tab a').forEach((a,i)=>i===k?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ all('#tab a')[1].href='#stage-'+last;$('tab').firstElementChild.style.transform=`translateX(${k*100}%)`;
+ if(last>1||store.get('done',[]).length){$('resume').href='#stage-'+last;$('resume').textContent='Lanjutkan Stage '+last}
+ if(t!==v)t.scrollIntoView();else if(!first||location.hash)scrollTo(0,0)};
+addEventListener('hashchange',()=>go());
+
+/* kemajuan */
+const done=new Set(store.get('done',[]));
+const paint=()=>{all('.mark').forEach(b=>{const on=done.has(+b.dataset.s);b.setAttribute('aria-pressed',on);b.textContent=on?'Stage ini sudah dikuasai':'Tandai sudah dikuasai'});
+ S.forEach((s,i)=>$('disc-'+(i+1)).classList.toggle('done',done.has(i+1)));
+ if(done.size)$('prog').textContent=done.size<5?`${done.size} dari 5 stage sudah kamu kuasai.`:'Kelima stage sudah kamu kuasai. Uji lagi lewat kartu kilat minggu depan.'
+ else $('prog').textContent='Tandai stage yang sudah kamu kuasai, lapisannya akan dicentang.'};
+all('.mark').forEach(b=>b.onclick=()=>{const s=+b.dataset.s;done.has(s)?done.delete(s):done.add(s);store.set('done',[...done]);paint()});paint();
+
+/* kode: warna + tombol salin */
+const KW=/\b(SELECT|DISTINCT|ON|FROM|WHERE|AND|OR|NOT|NULL|ORDER|GROUP|PARTITION|BY|LIMIT|LEFT|JOIN|AS|IN|IS|WITH|INSERT|INTO|VALUES|UPDATE|SET|DELETE|RETURNING|CREATE|UNIQUE|INDEX|CONCURRENTLY|INCLUDE|TABLE|VIEW|FUNCTION|PROCEDURE|TRIGGER|ALTER|ADD|DROP|COLUMN|CONSTRAINT|CHECK|VALID|VALIDATE|RENAME|TO|ATTACH|DETACH|OF|FOR|RANGE|PRIMARY|KEY|BEGIN|COMMIT|ROLLBACK|EXPLAIN|ANALYZE|BUFFERS|VACUUM|FULL|REPACK|OVER|DESC|LAST|NULLS|ROLE|SKIP|LOCKED|EXECUTE|RETURNS|LANGUAGE|DECLARE|IF|THEN|ELSIF|ELSE|END|WHILE|LOOP|CALL|BEFORE|EACH|ROW|RETURN|LIKE|INCLUDING|DEFAULTS|import|from|def|for|in|try|except|with|return|raise|class|if|else|elif|as|not|and|or|lambda|while|global|None|True|False)\b/g;
+const paintCode=(t,lang)=>{const cm=lang==='sql'?'--[^\\n]*':'#[^\\n]*';
+ return t.split(new RegExp(`(${cm}|'(?:[^'${lang==='sql'?'':'\\n'}]|'')*'${lang==='py'?'|"(?:[^"\\\\\\n]|\\\\.)*"':''})`)).map((x,i)=>i%2?`<span class="${/^(--|#)/.test(x)?'c':'s'}">${esc(x)}</span>`:lang==='sh'?esc(x):esc(x).replace(KW,'<span class="k">$1</span>')).join('')};
+const copy=async(b,t)=>{const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Tersalin'}catch{b.textContent='Pilih teksnya manual'}setTimeout(()=>b.textContent=o,1600)};
+all('pre[data-c]').forEach(p=>{const t=p.textContent;p.innerHTML=paintCode(t,p.dataset.c||'sql');const w=document.createElement('div'),b=document.createElement('button');w.className='cp';b.textContent='Salin';b.setAttribute('aria-label','Salin kode');p.replaceWith(w);w.append(b,p);b.onclick=()=>copy(b,t)});
+const py=$('py').textContent;$('src').textContent=py;$('sc').onclick=e=>copy(e.currentTarget,py);
+if(self===top){$('sd').hidden=false;$('sd').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([py],{type:'text/x-python'}));a.download='pglab.py';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2e3)}}
+
+/* Stage 1: planner mini */
+let rpc=4;const T=41667,N=5e6;
+const cost=()=>{const x=+$('sel').value,n=Math.max(1,Math.round(10**(x/100*Math.log10(N)))),
+ pg=Math.min(T,2*T*n/(2*T+n)),leaf=Math.ceil(n/270),
+ seq=T+N*.0125,idx=leaf*rpc+n*.0075+pg*rpc+n*.01+rpc*2,
+ bmp=leaf*rpc+n*.0075+pg*(rpc-(rpc-1)*Math.sqrt(pg/T))+n*.0125+rpc*2;
+ const L=[['Index Scan',idx],['Bitmap Scan',bmp],['Seq Scan',seq]],mn=Math.min(...L.map(l=>l[1])),mx=Math.max(...L.map(l=>l[1])),w=idx<=bmp*1.01&&idx<=seq?L[0]:L.find(l=>l[1]===mn);
+ const pc=n/N*100;$('selN').textContent=`${nf(n)} baris cocok, ${pc<.01?'kurang dari 0,01':pc.toLocaleString('id-ID',{maximumFractionDigits:pc<1?2:1})}% dari tabel`;
+ $('sel').setAttribute('aria-valuetext',nf(n)+' baris');
+ if($('cost').children.length!==9)$('cost').innerHTML=L.map(l=>`<span>${l[0]}</span><i></i><b></b>`).join('');
+ L.forEach((l,i)=>{const b=$('cost').children[i*3+1];b.style.setProperty('--w',l[1]/mx*100+'%');b.className=l===w?'win':'';$('cost').children[i*3+2].textContent=nf(l[1])});
+ $('selO').textContent=w[0]==='Index Scan'?'Planner memilih Index Scan. Barisnya sedikit, jadi melompat ke beberapa halaman acak masih murah.':w[0]==='Bitmap Scan'?'Planner memilih Bitmap Scan. Barisnya tersebar di banyak halaman, jadi daftar halamannya dikumpulkan dan diurutkan dulu sebelum heap dibaca.':'Planner memilih Seq Scan, walau index tersedia. Hampir semua halaman tetap harus dibuka, jadi membaca lurus dari awal lebih murah.'};
+$('sel').oninput=cost;
+const setR=v=>{rpc=v;$('rpc4').setAttribute('aria-pressed',v===4);$('rpc1').setAttribute('aria-pressed',v!==4);cost()};$('rpc4').onclick=()=>setR(4);$('rpc1').onclick=()=>setR(1.1);cost();
+
+/* Stage 2: dua sesi. [siapa, sql, arti, saldo, keluar, gaya] */
+const K=1e5,TX={
+'READ COMMITTED':[['a','SELECT balance … id = 1','Saldo 100.000, cukup.'],['b','SELECT balance … id = 1','Saldo 100.000, cukup juga.'],['a','UPDATE … SET balance = 0; COMMIT','ATM mengeluarkan 100.000.',0,K],['b','UPDATE … SET balance = 0; COMMIT','HP mentransfer 100.000 dengan saldo yang sudah basi.',0,2*K,'x'],0,'Uang keluar dua kali. Tidak ada error satu pun.'],
+'FOR UPDATE':[['a','SELECT balance … FOR UPDATE','Saldo 100.000. Baris ini sekarang terkunci.'],['b','SELECT balance … FOR UPDATE','Menunggu kunci dilepas…',null,null,'w'],['a','UPDATE … SET balance = 0; COMMIT','ATM mengeluarkan 100.000, kunci dilepas.',0,K],['b','(SELECT tadi akhirnya selesai)','Saldo terbaca 0. Ditolak, ROLLBACK.'],1,'Benar. Harganya: HP harus menunggu ATM selesai.'],
+'SERIALIZABLE':[['a','BEGIN ISOLATION LEVEL SERIALIZABLE; SELECT …','Saldo 100.000, cukup.'],['b','BEGIN ISOLATION LEVEL SERIALIZABLE; SELECT …','Saldo 100.000 juga, belum ada yang menunggu.'],['a','UPDATE … SET balance = 0; COMMIT','ATM mengeluarkan 100.000.',0,K],['b','UPDATE … SET balance = 0','ERROR 40001: could not serialize access.',null,null,'x'],['b','Ulangi dari BEGIN; SELECT …','Saldo 0. Ditolak dengan benar.'],1,'Benar, asalkan aplikasi mengulang transaksi yang gagal.'],
+'UPDATE atomik':[['a','UPDATE … SET balance = balance - 100000 WHERE id = 1 AND balance >= 100000','1 baris berubah, belum COMMIT.'],['b','UPDATE … (perintah yang sama)','Menunggu kunci baris…',null,null,'w'],['a','COMMIT','ATM mengeluarkan 100.000.',0,K],['b','(WHERE dicek ulang dengan nilai terbaru)','0 baris berubah. Saldo kurang, ditolak.'],1,'Benar, dengan satu perintah dan tanpa retry.']};
+let txk='READ COMMITTED',txi=2;
+$('txm').innerHTML=Object.keys(TX).map((k,i)=>`<button id="tx${i}">${k}</button>`).join('');
+const tx=()=>{const a=TX[txk].filter(Array.isArray),[ok,msg]=TX[txk].slice(-2),end=txi>=a.length;let b=K,o=0;
+ a.slice(0,txi).forEach(s=>{if(s[3]!=null)b=s[3];if(s[4]!=null)o=s[4]});
+ $('chat').innerHTML=a.slice(0,txi).map(s=>`<p class="${s[0]} ${s[5]||''}"><code>${esc(s[1])}</code>${esc(s[2])}</p>`).join('');
+ $('mB').textContent=nf(b);$('mO').textContent=nf(o);$('mO').className=o>K?'no':'';$('mV').textContent=end?msg:'';
+ $('txn').disabled=end;$('txn').textContent=end?'Selesai':'Langkah berikutnya';
+ all('#txm button').forEach(x=>x.setAttribute('aria-pressed',x.textContent===txk))};
+all('#txm button').forEach(x=>x.onclick=()=>{txk=x.textContent;txi=1;tx()});$('txn').onclick=()=>{txi++;tx()};$('txr').onclick=()=>{txi=1;tx()};tx();
+
+/* Stage 3: heap */
+let H,xid,nid,held;const P=8;
+const add=()=>{let i=H.findIndex(s=>!s);const v={id:nid,x:0};if(i<0){i=H.length;for(let j=0;j<P;j++)H.push(null)}H[i]=v;return v};
+const live=()=>H.filter(s=>s&&!s.x);
+const heap=m=>{const pages=H.length/P;$('heap').innerHTML=Array.from({length:pages},(_,p)=>`<div class="page"><small>Halaman ${p}</small><div>${H.slice(p*P,p*P+P).map(s=>!s?'<span class="t free"></span>':`<span class="t ${s.x?'dead':'live'}">${s.id}</span>`).join('')}</div></div>`).join('');
+ $('hS').textContent=pages*8+' kB';$('hL').textContent=live().length;$('hX').textContent=H.filter(s=>s&&s.x).length;$('hF').textContent=H.filter(s=>!s).length;if(m)$('hM').textContent=m;
+ $('hO').setAttribute('aria-pressed',!!held);$('hO').textContent='Transaksi lama: '+(held?'masih terbuka':'tertutup')};
+const h0=()=>{H=[];xid=1;nid=0;held=0;for(let i=0;i<24;i++){nid++;add()}heap('Tiga halaman penuh. Coba DELETE separuh, lalu perhatikan ukuran filenya.')};
+$('hI').onclick=()=>{const b=H.length;xid++;for(let i=0;i<4;i++){nid++;add()}heap(H.length>b?'Tidak ada ruang kosong, jadi file bertambah satu halaman.':'Baris baru mengisi ruang bekas VACUUM. File tidak bertambah.')};
+$('hU').onclick=()=>{const l=live().slice(0,4);if(!l.length)return heap('Tidak ada baris hidup. INSERT dulu.');xid++;const b=H.length;l.forEach(s=>{s.x=xid;const k=nid;nid=s.id;add();nid=k});heap(`Versi lama ditandai mati, versi baru ditulis di tempat lain.${H.length>b?' UPDATE pun bisa memperbesar file.':''}`)};
+$('hD').onclick=()=>{const l=live();if(!l.length)return heap('Tidak ada baris hidup.');xid++;l.forEach((s,i)=>{if(i%2)s.x=xid});heap('Baris ditandai mati, isinya masih di tempat. Ukuran file sama persis.')};
+const gone=s=>s&&s.x&&(!held||s.x<=held);
+$('hV').onclick=()=>{const n=H.filter(gone).length,k=H.filter(s=>s&&s.x).length-n;H=H.map(s=>gone(s)?null:s);let c=0;while(H.length>P&&H.slice(-P).every(s=>!s)){H.length-=P;c++}
+ heap(n?`${n} baris mati dibersihkan, ruangnya siap dipakai lagi.${c?` ${c} halaman kosong di ujung file dipotong, jadi file menyusut.`:' Ukuran file tetap.'}${k?` ${k} baris masih ditahan transaksi lama.`:''}`:k?`${k} dead but not yet removable: transaksi lama masih mungkin melihatnya.`:'Tidak ada baris mati.')};
+$('hR').onclick=()=>{const b=H.length;H=H.filter(s=>s&&!gone(s));while(!H.length||H.length%P)H.push(null);heap(H.length<b?`Tabel ditulis ulang dengan rapat. File turun dari ${b} kB menjadi ${H.length} kB.`:'Tabel ditulis ulang, tetapi memang sudah rapat.')};
+$('hO').onclick=()=>{held=held?0:xid;heap(held?'Sesi lain membuka transaksi. Baris yang mati setelah ini tidak boleh dibuang VACUUM.':'Transaksi lama selesai. Jalankan VACUUM lagi.')};$('h0').onclick=h0;h0();
+
+/* Stage 4: pruning dan shard */
+const MO='Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' '),PF=[['Juni',5,5,"viewed_at >= '2026-06-01' AND viewed_at < '2026-07-01'"],['Kuartal 3',6,8,"viewed_at >= '2026-07-01' AND viewed_at < '2026-10-01'"],['date_trunc',0,11,"date_trunc('month', viewed_at) = '2026-06-01'"],['Tanpa waktu',0,11,"path = '/p/7'"]];
+$('pf').innerHTML=PF.map((p,i)=>`<button id="pf${i}">${p[0]}</button>`).join('');
+const pf=k=>{const p=PF[k],n=p[2]-p[1]+1;$('mon').innerHTML=MO.map((m,i)=>`<i class="${i>=p[1]&&i<=p[2]?'on':''}">${m}</i>`).join('');all('#pf button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));
+ $('pfO').innerHTML=`<code>WHERE ${esc(p[3])}</code><br>${n} dari 12 partisi dibaca. ${['Planner tahu sejak awal hanya satu partisi yang relevan.','Rentang tiga bulan, tiga partisi.','Hasilnya sama dengan Juni, tetapi planner tidak bisa menebak isi fungsi.','Kunci partisi tidak disebut, jadi semuanya diperiksa.'][k]}`};
+PF.forEach((_,i)=>$('pf'+i).onclick=()=>pf(i));pf(0);
+let sm='mod',sn,sk;const KN=60,hsh=i=>(Math.imul(i+11,2654435761)>>>0)%9973;
+const drawK=(old,m)=>{$('keys').innerHTML=sk.map((s,i)=>`<i class="${old&&old[i]!==s?'mv':''}">${s+1}</i>`).join('');const c=old?sk.filter((s,i)=>s!==old[i]).length:0;$('skO').textContent=m||`Dari ${sn-1} ke ${sn} shard: ${c} dari ${KN} tenant pindah, ${Math.round(c/KN*100)}% data harus disalin.`;$('skA').disabled=sn>=8};
+const sk0=()=>{sn=3;sk=Array.from({length:KN},(_,i)=>sm==='mod'?hsh(i)%3:i%3);drawK(null,'60 tenant di 3 shard. Tambahkan satu shard.');$('skM').setAttribute('aria-pressed',sm==='mod');$('skS').setAttribute('aria-pressed',sm!=='mod')};
+$('skA').onclick=()=>{const o=[...sk];sn++;if(sm==='mod')sk=sk.map((_,i)=>hsh(i)%sn);else for(let j=0;j<Math.floor(KN/sn);j++){const c=Array(sn).fill(0);sk.forEach(s=>c[s]++);const big=c.indexOf(Math.max(...c));const at=sk.map((s,i)=>s===big?i:-1).filter(i=>i>=0);sk[at[(j*7)%at.length]]=sn-1}drawK(o)};
+$('skM').onclick=()=>{sm='mod';sk0()};$('skS').onclick=()=>{sm='slot';sk0()};$('sk0').onclick=sk0;sk0();$('skA').click();
+
+/* Stage 5: PITR dan antrean lock */
+const DR=872,hm=m=>String(Math.floor(m/60)).padStart(2,'0')+'.'+String(m%60).padStart(2,'0'),rowsAt=m=>12000+(m-120)*9;
+const pit=()=>{const m=+$('pit').value,p=x=>x/1080*100+'%',ok=m>=120&&m<DR;
+ $('tl').innerHTML=`<div class="bar"></div>${m>=120?`<div class="got" style="left:${p(120)};width:calc(${p(m)} - ${p(120)})${m>=DR?';background:var(--hotf)':''}"></div>`:''}<span style="left:${p(120)}">Base<br>backup</span><span class="dr" style="left:${p(DR)}">DROP<br>TABLE</span>${[0,6,12,18].map(h=>`<span class="h" style="left:${p(h*60)}">${hm(h*60)}</span>`).join('')}`;
+ $('pit').setAttribute('aria-valuetext','jam '+hm(m));
+ $('pitO').innerHTML=`<b>Target ${hm(m)}.</b> `+(m<120?'Tidak bisa. PITR hanya maju dari base backup, jadi butuh backup yang lebih tua.':ok?`invoices kembali dengan ${nf(rowsAt(m))} baris. Transaksi ${DR-m} menit terakhir sebelum DROP hilang.${DR-m===1?' Ini titik terbaik.':''}`:'DROP TABLE ikut diputar ulang, jadi invoices hilang lagi. Geser ke sebelum 14.32.')};
+$('pit').oninput=pit;pit();
+const LQ=[[['Laporan',[['r',0,4.7]]],['ALTER',[['w',1,4.7],['r',4.7,4.85]]],['SELECT 1',[['r',.4,.55]]],['SELECT 2',[['w',1.3,4.85],['r',4.85,5]]],['SELECT 3',[['w',2.4,4.85],['r',4.85,5]]],['SELECT 4',[['w',3.6,4.85],['r',4.85,5]]]],
+[['Laporan',[['r',0,4.7]]],['ALTER',[['w',1,1.3],['w',2,2.3],['w',3,3.3],['w',4,4.3],['r',5,5.15]]],['SELECT 1',[['r',.4,.55]]],['SELECT 2',[['w',1.15,1.3],['r',1.3,1.45]]],['SELECT 3',[['r',2.5,2.65]]],['SELECT 4',[['r',3.6,3.75]]]]];
+const lq=k=>{$('lq').innerHTML=LQ[k].map(r=>`<span>${r[0]}</span><div>${r[1].map(b=>`<i class="${b[0]}" style="left:${b[1]/5.4*100}%;width:${(b[2]-b[1])/5.4*100}%"></i>`).join('')}</div>`).join('');[0,1].forEach(i=>$('lq'+i).setAttribute('aria-pressed',i===k));
+ $('lqO').textContent=k?'ALTER menyerah setelah 300 ms dan mencoba lagi. SELECT paling lama tertahan 300 ms, dan percobaan kelima berhasil setelah laporan selesai.':'ALTER menunggu laporan. Semua SELECT sesudahnya mengantre di belakang ALTER, walau mereka tidak bentrok dengan laporan. Aplikasi terlihat mati selama hampir 4 detik.'};
+$('lq0').onclick=()=>lq(0);$('lq1').onclick=()=>lq(1);lq(0);
+
+/* kasus 5: hasil ukur */
+$('tps').innerHTML=[426,412,448,83,0,0,-1,-1].map(v=>`<div class="${v<100?'z':''}">${v<0?'putus':v}<i style="height:${Math.max(3,v/448*122)}px"></i></div>`).join('');
+
+/* Q&A */
+let open=false;$('oa').onclick=()=>{open=!open;all('.ans').forEach(d=>d.open=open);$('oa').textContent=open?'Tutup semua jawaban':'Buka semua jawaban'};
+all('.ans').forEach(d=>d.ontoggle=()=>d.firstElementChild.textContent=d.open?'Tutup jawaban':'Buka jawaban');
+all('textarea').forEach(t=>{t.placeholder='Tersimpan di browser ini';t.value=store.get(t.id,'');t.oninput=()=>store.set(t.id,t.value)});
+
+/* kartu kilat: diambil dari tanya jawab di tiap stage */
+const FC=all('.stage .qq details').map((d,i)=>({i,s:+d.closest('.view').id.slice(6),q:d.querySelector('summary').textContent,a:d.querySelector('div').innerHTML}));
+const known=new Set(store.get('known',[]));let deck=[],cur,shown;
+const deal=()=>{deck=FC.filter(f=>!known.has(f.i));for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}};
+const card=()=>{if(!deck.length)deal();cur=deck[0];shown=false;face()};
+const face=()=>{$('fc').innerHTML=!cur?'<h3>Semua kartu sudah kamu pahami.</h3>':`<span class="dim small">Stage ${cur.s}</span><h3>${esc(cur.q)}</h3>${shown?`<div>${cur.a}</div>`:''}`;$('fS').textContent=cur?(shown?'Sembunyikan jawaban':'Lihat jawaban'):'Mulai dari awal';$('fY').disabled=$('fN').disabled=!cur;$('fP').textContent=`${known.size} dari ${FC.length} kartu sudah dipahami.`};
+$('fS').onclick=()=>{if(!cur){known.clear();store.set('known',[]);deal();return card()}shown=!shown;face()};
+$('fY').onclick=()=>{known.add(cur.i);store.set('known',[...known]);deck.shift();card()};
+$('fN').onclick=()=>{deck.push(deck.shift());card()};deal();card();
+
+go(true);
+
+/* pembiasan tepi pada tab bar: hanya Chromium yang mendukung url() di backdrop-filter */
+if(navigator.userAgentData?.brands?.some(b=>/Chromium/.test(b.brand))){const t=$('tab'),bend=()=>{const w=t.offsetWidth,h=t.offsetHeight;if(!w)return;
+ const m=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs><linearGradient id="x" x1="0" x2="1"><stop stop-color="#f00"/><stop offset="1" stop-color="#000"/></linearGradient><linearGradient id="y" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0f0"/><stop offset="1" stop-color="#000"/></linearGradient><filter id="b"><feGaussianBlur stdDeviation="7"/></filter></defs><rect width="${w}" height="${h}" fill="#000"/><rect width="${w}" height="${h}" rx="34" fill="url(#x)"/><rect width="${w}" height="${h}" rx="34" fill="url(#y)" style="mix-blend-mode:screen"/><rect x="9" y="9" width="${w-18}" height="${h-18}" rx="26" fill="#808000" filter="url(#b)"/></svg>`;
+ const f=$('lensMap');f.setAttribute('href','data:image/svg+xml,'+encodeURIComponent(m));f.setAttribute('width',w);f.setAttribute('height',h);t.style.backdropFilter='url(#lens) saturate(1.7)'};
+ bend();const ro=new ResizeObserver(bend);ro.observe(t)}
+}
+</script>
+</body>
+</html>
